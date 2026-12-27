@@ -20,9 +20,9 @@ using Project.Code.Gameplay.Services;
 using P=Project.Code.Gameplay.Controllers.ParameterType;
 using U=UnityEngine.Object;
 namespace Expanded;
-[BepInPlugin("ua.kotamon.expanded","Recycling Empire","0.5.26")]
+[BepInPlugin("ua.kotamon.expanded","Recycling Empire","0.6.8")]
 public class Mod:BasePlugin{
- internal const string Version="0.5.26";
+ internal const string Version="0.6.8";
  internal const int HookCount=19;
  internal static Mod Self;
  internal static int Hooks;
@@ -101,7 +101,7 @@ internal static class Game{
  // Auto delivery context. The native delivery path is asynchronous, so the
  // duration may be requested after DestroyInteract has returned. A short-lived
  // window keyed by the bin pointer replaces the old [ThreadStatic] flag.
- static IntPtr autoBin; static float autoUntil; static int autoHits;
+ static IntPtr autoBin; static float autoUntil; static int autoHits; static IntPtr glovePending; static float gloveDeadline,gloveWindow;
  // Delivery and auto-sale telemetry (shown by the manager diagnostics).
  internal static int Flights,SalesSeen,SaleTimeouts,Reconciled,UnresolvedOps;
  internal static float FlightRawSum,FlightFastSum;
@@ -110,7 +110,7 @@ internal static class Game{
  internal static bool CanSwitchSafely=>!salePending&&!boxSession&&!paying&&!crafting&&E.PendingOps()==0;
  internal static string LastError="",AutoReason="Завантаження",CollectReason="",SaleReason="";
  internal static void DeliveryTime(TrashCan __instance,ref float __result){
-  if(ReleasePhase.FoundationOnly||!Active||autoBin==IntPtr.Zero||__instance.Pointer!=autoBin||Time.realtimeSinceStartup>autoUntil)return;
+  if(ReleasePhase.FoundationOnly){if(Active)__result=E.BagFlight(__result);return;} if(!Active||autoBin==IntPtr.Zero||__instance.Pointer!=autoBin||Time.realtimeSinceStartup>autoUntil)return;
   float raw=__result<=0?0:__result;float fast=Empire.Flight(raw);
   Flights++;FlightRawSum+=raw;float ms=fast*1000f;FlightFastSum+=ms;SaleLastFlightMs=(int)ms;
   if(--autoHits<=0){autoBin=IntPtr.Zero;autoUntil=0f;}
@@ -200,7 +200,7 @@ internal static class Game{
  }
  internal static void Flush(){if(PathName!=null&&E.Dirty)SaveNow();}
  static void ResetTransient(){
-  pending=IntPtr.Zero;TargetObject=null;autoBin=IntPtr.Zero;autoUntil=0;autoHits=0; boxSession=false;boxCards=0;boxLast="";
+  glovePending=IntPtr.Zero;gloveDeadline=gloveWindow=0;pending=IntPtr.Zero;TargetObject=null;autoBin=IntPtr.Zero;autoUntil=0;autoHits=0; boxSession=false;boxCards=0;boxLast="";
   NextBot=NextSave=NextRegen=NextSale=NextScan=NextDiag=0;Nearby=-1;
   fullSince=-1;salePending=false;SaleReason="";CollectReason="";AutoReason="Завантаження";
   Flights=0;SalesSeen=0;SaleTimeouts=0;Reconciled=0;UnresolvedOps=0;FlightRawSum=0;FlightFastSum=0;
@@ -474,7 +474,7 @@ static void NewCard(GameEventsService __instance,CardInfo __0){
     if(Stats!=null&&__instance!=null&&Stats.Pointer==__instance.Pointer&&__instance.IsReady)__state=Cash;
     __1=(float)Math.Min(2147483520d,Math.Floor((double)__1*E.CoreIncomeFactor(__1)));
    }
-   if(__0==P.Energy&&__1<0){bool low=false;try{if(Stats!=null&&__instance!=null&&Stats.Pointer==__instance.Pointer&&Stats.IsReady){float cap=Stats.GetUpgradeValue(P.EnergyLevel),cur=Stats.GetValueFloat(P.Energy);low=cap>0&&cap<=10000&&cur>=0&&cur<=cap*.25f;}}catch{}__1*=E.CoreEnergyFactor(low);}
+   if(__0==P.Energy&&__1<0){bool low=false;try{if(Stats!=null&&__instance!=null&&Stats.Pointer==__instance.Pointer&&Stats.IsReady){float cap=Stats.GetUpgradeValue(P.EnergyLevel),cur=Stats.GetValueFloat(P.Energy);low=cap>0&&cap<=10000&&cur>=0&&cur<=cap*.25f;}}catch{}float fullness=0;try{if(Player&&Player._activeBag&&Stats!=null){int n=Stats.GetUpgradeValueInt(P.BagLevel);if(n>0)fullness=(float)Player._activeBag.Count/n;}}catch{}__1*=E.GearEnergyFactor(low,fullness);}
    return;
   }
   if(__0==P.Money&&__1>0)__1=(float)Math.Floor(__1*(1+E.SkillPower(1)*.1f));
@@ -487,7 +487,7 @@ static void NewCard(GameEventsService __instance,CardInfo __0){
  internal static void Size(ref int __result){if(!ReleasePhase.FoundationOnly&&Active&&E.PileSize>0)__result=E.MoreItems(__result);}
  internal static void Batch(ref int __result){if(!ReleasePhase.FoundationOnly&&Active&&E.PileSpeed>0&&__result>0)__result+=Math.Min(8,E.PileSpeed);}
  internal static void Upgrade(P __0,ref int __result){
-  if(Active&&__0==P.BagLevel&&__result>0)__result+=ReleasePhase.FoundationOnly?E.CoreBagBonus():E.Power(4)*2+Empire.BagBonus(E.Skills[0]);
+  if(Active&&__0==P.BagLevel&&__result>0)__result=ReleasePhase.FoundationOnly?E.FullBagCapacity(__result):__result+E.Power(4)*2+Empire.BagBonus(E.Skills[0]);
  }
  internal static bool Pay(int value){
   var s=Stats;if(s==null||!s.IsReady||Cash+value<0){E.Note("Недостатньо коштів");return false;}
@@ -496,13 +496,49 @@ static void NewCard(GameEventsService __instance,CardInfo __0){
  internal static void Collect(PlayerPickupController __instance,Pickup __0){
   try{
    if(!Active||Player.Pointer!=__instance.Pointer)return;
-   if(ReleasePhase.FoundationOnly){if(E.CorePickup()&&Stats!=null&&Stats.IsReady){float cap=Stats.GetUpgradeValue(P.EnergyLevel),cur=Stats.GetValueFloat(P.Energy);float refund=Empire.CoreEnergyRefund(cur,cap);if(refund>0)Stats.SumParameter(P.Energy,refund);}return;}
+   if(ReleasePhase.FoundationOnly){
+    int category=-1;
+    try{
+     var d=__0?__0.Data:null;
+     if(d&&d.Type==EPickupType.Junk&&d.JunkType==EJunkType.Common)category=d.GalleryCategory switch{
+      GalleryCategory.Cans=>0,GalleryCategory.Bottles=>1,GalleryCategory.Cartons=>2,GalleryCategory.Preserves=>3,GalleryCategory.Food=>4,GalleryCategory.SnacksAndFastFood=>5,GalleryCategory.Dishes=>6,GalleryCategory.Medicine=>7,GalleryCategory.Construction=>8,GalleryCategory.Misc=>9,_=>-1};
+    }catch(Exception ex){Error(ex);}
+    bool extra=__0!=null&&glovePending==__0.Pointer;
+    if(extra){glovePending=IntPtr.Zero;gloveWindow=0;E.GloveConfirm();E.CoreAssistPickup();return;}
+    else if(category>=0){bool ready=E.GloveReady();E.GloveManualPickup();if(ready&&E.GloveReady()&&glovePending==IntPtr.Zero)gloveWindow=Time.time+1.5f;}
+    E.CorePickup(category);return;
+   }
    bool bot=__0!=null&&pending==__0.Pointer&&Time.time<=limit;
    if(bot){pending=IntPtr.Zero;TargetObject=null;}
    int kind=__0&&__0.Data?(int)((uint)__0.Data.GalleryCountId%5):Rand.Next(5);
    E.Pickup(Nearby,kind,bot);
    for(int i=0;i<7;i++)if(E.Level[i]>0){if(E.Module[i]==2&&Rand.Next(50)==0)E.Dust++;if(E.Affix[i]==0&&Rand.Next(12)==0)E.AddStock(kind,1);if(E.Affix[i]==1&&Rand.Next(30)==0)E.Dust++;if(E.Affix[i]==2&&Rand.Next(4)==0)E.Gain(1);}
   }catch(Exception ex){Error(ex);}
+ }
+ internal static void GloveTick(float now){
+  if(glovePending!=IntPtr.Zero){if(now>gloveDeadline)glovePending=IntPtr.Zero;else return;}
+  if(!E.GloveReady()||now>gloveWindow||gloveWindow<=0||!Application.isFocused||Cursor.lockState!=CursorLockMode.Locked||!Player._activeBag||!Player._activeBag.HaveSpace||!Player.CanCollectCommonJunk()||!Player.CanStartCommonPickup())return;
+  gloveWindow=0;
+  var cam=Camera.main;if(!cam)return;
+  var origin=cam.transform.position;var forward=cam.transform.forward;float range=E.GloveRangeCm()/100f,best=float.MaxValue;
+  JunkPickup pick=null;
+  foreach(var z in Zones){
+   if(!z||!z.IsOpen||z.JunkPickups==null)continue;
+   var items=z.JunkPickups;
+   for(int i=0;i<items.Count;i++){
+    var item=items[i];if(!item||item._isTaken||!item.gameObject.activeInHierarchy)continue;
+    var d=item.Data;if(!d||d.Type!=EPickupType.Junk||d.JunkType!=EJunkType.Common)continue;
+    if(E.GloveGrade==6&&E.GloveCategory>=0&&(int)d.GalleryCategory!=E.GloveCategory)continue;
+    var delta=item.transform.position-origin;float dist=delta.magnitude;
+    float score=E.GlovePriority((int)d.GalleryCategory)?dist*.25f:dist;if(dist<.05f||dist>range||score>=best||Vector3.Dot(forward,delta/dist)<.6f)continue;
+    if(!Physics.Raycast(origin,delta/dist,out RaycastHit hit,dist+.4f)||!hit.transform)continue;
+    var target=hit.transform.GetComponentInParent<JunkPickup>();if(!target||target.Pointer!=item.Pointer)continue;
+    best=score;pick=item;
+   }
+  }
+  if(!pick)return;
+  glovePending=pick.Pointer;gloveDeadline=now+3;
+  if(!Player.Pick(pick,true)&&glovePending!=IntPtr.Zero)glovePending=IntPtr.Zero;
  }
  internal static float Distance(Vector3 a,Vector3 b){float x=a.x-b.x,y=a.y-b.y,z=a.z-b.z;return (float)Math.Sqrt(x*x+y*y+z*z);}
  internal static int Existing()=>Math.Min(2200,(Book?Book.Cards?.Count??0:0)*15+Math.Min(1200,Player._takenJunkCount/3));
@@ -530,7 +566,7 @@ static void NewCard(GameEventsService __instance,CardInfo __0){
    // Recover an old in-flight exchange if needed, but never start new deferred operations.
    if(E.NeedsCheck)Reconcile();
    AutoReason=CollectReason=SaleReason="Призупинено до наступного етапу";
-   E.CoreTick(Math.Min(.2f,Time.deltaTime));
+   E.CoreTick(Math.Min(.2f,Time.deltaTime)); GloveTick(now);
    return;
   }
   if(now>=NextScan){
