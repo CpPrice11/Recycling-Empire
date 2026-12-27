@@ -15,16 +15,54 @@ static class Tests {
  static string Fresh(string name){string d=Path.Combine(root,name);if(Directory.Exists(d))Directory.Delete(d,true);Directory.CreateDirectory(d);return d;}
 
  static int Main(){
+  Ok(UiLocale.Resolve("uk-UA")=="uk"&&UiLocale.Resolve("ru-RU")=="ru"&&UiLocale.Resolve("en-US")=="en"&&UiLocale.Resolve("de-DE")=="en","language selection");
+  UiLocale.Set("en");Ok(UiLocale.Tr("Рукавички")=="Gloves"&&UiLocale.Tr("Навички")=="Skills","English UI");
+  UiLocale.Set("ru");Ok(UiLocale.Tr("Рукавички")=="Перчатки"&&UiLocale.Tr("Навички")=="Навыки","Russian UI");
+  UiLocale.Set("uk");Ok(UiLocale.Tr("Рукавички")=="Рукавички","Ukrainian unchanged");
   root=Path.Combine(AppContext.BaseDirectory,"tmp");
   if(Directory.Exists(root))Directory.Delete(root,true);
   Directory.CreateDirectory(root);
   try{
-   LogicTests();FoundationTests();TreeTests();TreeCompletionTests();Balance26Tests();BeerBalanceTests();BeerReserveTests();MasteryTests();SkillProgressionTests();FlightTests();MigrationTests();SaveRecoveryTests();JournalTests();HudTests();FigureAppearanceTests();DiagTests();PityTests();MenuModeTests();ArtworkTests();CardLanguageTests();QuickSwitchTests();ModeResumeTests();EmpireSaveTests();
+   LogicTests();BagGearTests();GloveTests();FoundationTests();TreeTests();TreeCompletionTests();Balance26Tests();BeerBalanceTests();BeerReserveTests();MasteryTests();SkillProgressionTests();FlightTests();MigrationTests();SaveRecoveryTests();JournalTests();HudTests();FigureAppearanceTests();DiagTests();PityTests();MenuModeTests();ArtworkTests();CardLanguageTests();QuickSwitchTests();ModeResumeTests();EmpireSaveTests();
   }catch(Exception ex){failed++;Console.WriteLine("EXCEPTION: "+ex);}
   Console.WriteLine("Passed "+passed+", failed "+failed);
   return failed==0?0:1;
  }
 
+ static void BagGearTests(){
+  var e=new Empire{Version=10};e.CoreBegin(0);
+  for(int id=0;id<12;id++){Ok(Empire.BagModuleDescription(id).Split('\n').Length==3,"module description "+id);for(int r=1;r<=3;r++){if(Empire.BagModuleAvailable(id)){int value=Empire.BagModuleRankValue(id,r);Ok(value>0&&Empire.BagModuleRankShort(id,r).Contains(value.ToString())&&Empire.BagModuleEffect(id,r).Contains(value.ToString()),"consistent module rank "+id+"/"+r);}else Eq(Empire.BagModuleRankShort(id,r),"—","planned module no bonus");}} Eq(e.BagGearLevel,1,"bag defaults");Eq(e.BagExtra(100),0,"no initial gear bonus");Eq(e.BagSlots(),0,"no initial modules");
+  Ok(!e.CanBagGrade(),"rarity requires collection");Ok(!e.CanBagModule(0),"module requires slot");
+  for(int i=2;i<=20;i++){Ok(e.BagLevelUp(),"bag level "+i);Eq(e.BagGearLevel,i,"bag level count");Eq(e.BagSlots(),Math.Min(3,i/5),"bag slots");}
+  Ok(!e.BagLevelUp(),"bag max");Eq(e.BagFlat(),105,"bag mastery");
+  for(int next=1;next<=6;next++){
+   var g=new Empire();g.CoreBegin(0);g.BagGearGrade=next-1;g.BagGearLevel=Empire.BagGradeLevel(next);g.Best=Empire.BagGradeSeries(next);g.BagCollected=Empire.BagGradeGoal(next)-1;
+   foreach(var goal in Empire.BagCategoryGoals(next))g.BagCategoryCounts[goal.id]=goal.goal; int need=Empire.BagGradeModules(next);foreach(int id in Enumerable.Range(0,12).Where(Empire.BagModuleAvailable)){g.BagModuleRanks[id]=Math.Min(3,need);need-=g.BagModuleRanks[id];}
+   for(int i=0;i<10;i++)g.TreeRanks[i]=10;
+   Ok(!g.CanBagGrade(),"rarity pickup gate "+next);g.CorePickup();
+   g.BagGearLevel--;Ok(!g.CanBagGrade(),"rarity level gate "+next);g.BagGearLevel++;
+   g.Best=Empire.BagGradeSeries(next)-1;Ok(!g.CanBagGrade(),"rarity series gate "+next);g.Best++;
+   if(Empire.BagGradeModules(next)>0){int id=Array.FindIndex(g.BagModuleRanks,r=>r>0);g.BagModuleRanks[id]--;Ok(!g.CanBagGrade(),"rarity module gate "+next);g.BagModuleRanks[id]++;}
+   foreach(var goal in Empire.BagCategoryGoals(next)){g.BagCategoryCounts[goal.id]--;Ok(!g.CanBagGrade(),"rarity category gate "+next+"/"+goal.id);g.GearPickup(goal.id);Eq(g.BagCategoryCounts[goal.id],goal.goal,"category pickup");} if(next==6){g.TreeRanks[0]=9;Ok(!g.CanBagGrade(),"unique tree gate");g.TreeRanks[0]=10;}
+   int before=g.BagCollected;Ok(g.BagGradeUp(),"rarity promotion "+next);Eq(g.BagGearLevel,Empire.BagGradeLevel(next),"rarity keeps level");Eq(g.BagCollected,before,"rarity keeps progress");Eq(g.BagGearGrade,next,"rarity promotion grade");
+  }
+  e.BagGearGrade=5;e.BagCollected=Empire.BagGradeGoal(6);e.Best=100;foreach(var goal in Empire.BagCategoryGoals(6))e.BagCategoryCounts[goal.id]=goal.goal;
+  Ok(!e.CanBagGrade(),"unique requires tree and modules");for(int i=0;i<10;i++)e.TreeRanks[i]=10; e.BagModuleRanks[0]=e.BagModuleRanks[1]=e.BagModuleRanks[2]=3;Ok(e.BagGradeUp(),"unique promotion");Array.Clear(e.BagModuleRanks,0,e.BagModuleRanks.Length);Eq(e.BagFlat(),125,"unique reserve");Eq(e.BagCompression(),25,"unique compression");
+  for(int id=0;id<12;id++){if(!Empire.BagModuleAvailable(id)){Ok(!e.BagModuleUp(id),"future module blocked "+id);continue;}for(int n=1;n<=3;n++)Ok(e.BagModuleUp(id),"module rank "+id+"/"+n);Ok(!e.BagModuleUp(id),"module cap "+id);}
+  Ok(e.EquipBag(0,0),"equip pocket");Ok(!e.EquipBag(1,0),"no duplicate");Ok(e.EquipBag(1,2),"equip compressor");Ok(e.EquipBag(2,7),"equip reserve");Eq(e.BagCompression(),35,"compression cap");Eq(e.BagFlat(),150,"max flat");Eq(e.BagExtra(100),185,"native-only compression");Eq(e.FullBagCapacity(100),100+e.CoreBagBonus()+185,"capacity sum");
+  Ok(e.EquipBag(0,1)&&e.EquipBag(1,6)&&e.EquipBag(2,5),"swap modules");Ok(e.BagEnergy(.74f)>e.BagEnergy(.75f),"straps threshold");Ok(e.GearEnergyFactor(true,1)>=.70f,"energy floor");Ok(Math.Abs(e.BagFlight(4)-3)<.00001f,"flight duration"); e.CoreGain(200000);Eq(e.CoreEnergyFactor(),.8f,"max skill and milestone: 80 percent base");Ok(Math.Abs(e.GearEnergyFactor(false,1)-.8f*.97f*.97f)<.00001f,"max passive gear: 75 percent base");e.BeerRanks=new[]{5,5,5};e.CoreDrink();Eq(e.GearEnergyFactor(true,1),.70f,"all current energy bonuses capped at 30 percent reduction");Ok(Math.Abs(e.GearPassiveEnergyFactor(true,1)-.8f*.97f*.97f*.97f)<.00001f,"passive energy excludes beer");Eq(e.CorePassiveComboWindow(),17f,"passive combo excludes beer");Ok(Math.Abs(e.BeerTemporaryEnergyFactor()-.96f*.98f)<.00001f,"active beer energy effects");e.CoreTick(46);Eq(e.BeerTemporaryEnergyFactor(),1f,"expired beer no bonus");
+  string p=Path.Combine(Fresh("bag-gear"),"profile.json");e.Save(p);var loaded=Empire.Load(p);Eq(loaded.Version,Empire.CurrentVersion,"bag schema");Eq(loaded.BagGearGrade,6,"bag rarity persisted");Eq(loaded.BagActiveRank(5),3,"module persisted");Eq(loaded.BagCollected,Empire.BagGradeGoal(6),"collection persisted");Eq(loaded.BagCategoryCounts[8],100,"category persisted");Eq(loaded.BagCategoryCounts[9],150,"second category persisted");Ok(loaded.BagShape(),"valid shape");loaded.BagModules[1]=loaded.BagModules[0];Ok(!loaded.BagShape(),"duplicates rejected");
+  var legacy=new Empire{Version=10};legacy.CoreBegin(0);legacy.Picked=99999;legacy.Normalize();Eq(legacy.BagCollected,0,"legacy pickups not falsely imported");Ok(legacy.BagCategoryCounts.All(n=>n==0),"legacy categories not fabricated");legacy.CorePickup(1);legacy.CorePickup(-1);legacy.CorePickup(100);Eq(legacy.BagCategoryCounts[1],1,"only known category observed");Eq(legacy.BagCategoryCounts.Sum(),1,"invalid category not counted");Eq(legacy.BagExtra(180),0,"legacy capacity unchanged");
+ }
+
+ static void GloveTests(){
+  var e=new Empire{Version=11};e.CoreBegin(0);e.Normalize();Eq(e.Version,12,"v11 glove migration");e.GloveManualPickup();Eq(e.GloveCharge,0,"unowned gloves cannot charge");Ok(!e.GloveReady(),"unowned no assist");Ok(e.GloveLevelUp(),"gloves bought");
+  for(int i=0;i<39;i++)e.GloveManualPickup();Ok(!e.GloveReady(),"charge threshold");e.GloveManualPickup();Ok(e.GloveReady(),"charge full");e.GloveManualPickup();Eq(e.GloveCharge,40,"charge capped");
+  e.GloveEnabled=false;Ok(!e.GloveReady(),"switch disables assist");e.GloveEnabled=true;Ok(e.GloveConfirm(),"charge spent on success");Eq(e.GloveCharge,0,"charge spent");Eq(e.GloveExtra,1,"one actual extra");Ok(!e.GloveConfirm(),"no double consumption"); int xp=e.Xp,bag=e.BagCollected,charge=e.GloveCharge,picked=e.Picked;e.CoreAssistPickup();Eq(e.Xp,xp,"assist grants no manual XP");Eq(e.BagCollected,bag,"assist not a manual bag challenge");Eq(e.GloveCharge,charge,"assist no charge");Eq(e.Picked,picked+1,"assist contributes actual total");
+  for(int i=2;i<=20;i++)Ok(e.GloveLevelUp(),"glove levels "+i);Eq(e.GloveNeed(),20,"level 20 charge");Ok(!e.GloveLevelUp(),"cap");e.GloveManual=4500;e.GloveExtra=35;
+  for(int i=1;i<=5;i++)Ok(e.GloveGradeUp(),"glove grade "+i);Ok(!e.CanGloveGrade(),"requires branch mastery");for(int i=0;i<5;i++)e.TreeRanks[i]=10;Ok(e.GloveGradeUp(),"unique glove");Eq(e.GloveNeed(),14,"charge floor");Eq(e.GloveRangeCm(),220,"range cap");Ok(e.GlovePriority(0),"legendary prefers outstanding category");e.BagCategoryCounts[0]=25;Ok(!e.GlovePriority(0),"completed category no preference");e.GloveCharge=80;e.Normalize();Eq(e.GloveCharge,14,"old charge preserved up to new cap");e.GloveConfirm();;Ok(e.GloveShape(),"shape");
+  string p=Path.Combine(Fresh("gloves"),"profile.json");e.GloveCategory=4;e.GloveManualPickup();e.Save(p);var load=Empire.Load(p);Eq(load.GloveLevel,20,"glove level persisted");Eq(load.GloveGrade,6,"glove grade persisted");Eq(load.GloveCategory,4,"filter persisted");Eq(load.GloveCharge,1,"charge persisted");
+ }
  static void FoundationTests(){
   Ok(ReleasePhase.FoundationOnly,"foundation-only release");
   for(int i=0;i<7;i++){
@@ -45,9 +83,9 @@ static class Tests {
   e.CoreCard(true,false,false);e.CoreCard(false,true,false);e.CoreCard(false,false,true);e.CoreCard(false,false,false);
   e.CoreTick(2000);Eq(e.Combo,0,"core combo times out without advancing deferred clocks");
   Eq(e.Picked,120,"manual collection recorded");Ok(e.Xp>xp&&e.TreePoints>points,"core XP and points progress");
-  Eq(e.CoreBagBonus(),25+e.MilestoneBag(),"bag ignores press and gear");Ok(Math.Abs(e.CoreIncomeFactor()-2-e.MilestoneIncome()/100f)<.001f,"native sales use tree and milestone only");Ok(Math.Abs(e.CoreEnergyFactor()-(.4f-e.MilestoneEnergy()/100f))<.001f,"energy uses tree and milestone only");
+  Eq(e.CoreBagBonus(),25+e.MilestoneBag(),"bag ignores press and gear");Ok(Math.Abs(e.CoreIncomeFactor()-2-e.MilestoneIncome()/100f)<.001f,"native sales use tree and milestone only");Ok(Math.Abs(e.CoreEnergyFactor()-(.85f-e.MilestoneEnergy()/100f))<.001f,"energy uses tree and milestone only");
   var after=JsonNode.Parse(JsonSerializer.Serialize(e,Empire.Options)).AsObject();
-  foreach(var item in old){if(new[]{"Picked","Xp","TreePoints","Best"}.Contains(item.Key))continue;Eq(after[item.Key]?.ToJsonString(),item.Value?.ToJsonString(),"foundation freezes "+item.Key);}
+  foreach(var item in old){if(new[]{"Picked","Xp","TreePoints","Best","BagCollected"}.Contains(item.Key))continue;Eq(after[item.Key]?.ToJsonString(),item.Value?.ToJsonString(),"foundation freezes "+item.Key);}
   string file=Path.Combine(Fresh("foundation-freeze"),"profile.json");e.Save(file);var loaded=Empire.Load(file);
   Eq(loaded.Seconds,100f,"paused timers persist");Ok(loaded.Auto&&loaded.Sale&&loaded.Industry&&loaded.AutoTrade&&loaded.ShowModels,"purchased settings preserved");
   Eq(loaded.Stock[0],20,"stored materials preserved");Eq(loaded.Goods[0],5,"stored goods preserved");Eq(loaded.Dust,50000,"dust frozen");Eq(loaded.Miss,11,"duplicate counter frozen");Eq(loaded.Queue,2,"research queue frozen");Eq(loaded.Level[6],5,"equipment preserved");Eq(loaded.Skills[6],20,"dormant rank preserved");
@@ -60,10 +98,10 @@ static class Tests {
   e.CoreGain(200000);int bank=e.TreePoints,spent=0;
   for(int i=0;i<10;i++){int cost=Enumerable.Range(1,10).Sum(r=>SkillTree.Cost(i,r));Eq(e.TreeBatch(i,10,out int price),10,"ten ranks node "+i);Eq(price,cost,"batch cost "+i);Ok(e.LearnTree(i,10),"learn node "+i);Ok(!e.LearnTree(i,1),"cap node "+i);spent+=cost;}
   Eq(e.TreeTotal(),100,"full tree");Eq(e.TreeTotal(0),50,"collector cap");Eq(e.TreeTotal(1),50,"business cap");Eq(e.TreePoints,bank-spent,"exact spending");
-  Eq(e.Milestones(),30,"milestones capped at 300");Eq(e.MilestoneBag(),10,"milestone bag cap");Eq(e.MilestoneIncome(),20,"milestone income cap");Eq(e.MilestoneEnergy(),10,"milestone energy cap");
+  Eq(e.Milestones(),30,"milestones capped at 300");Eq(e.MilestoneBag(),10,"milestone bag cap");Eq(e.MilestoneIncome(),20,"milestone income cap");Eq(e.MilestoneEnergy(),5f,"milestone energy cap");
   Ok(Math.Abs(e.CoreIncomeFactor(249)-2.30f)<.001f,"normal revenue factor");Ok(Math.Abs(e.CoreIncomeFactor(250)-2.45f)<.001f,"large revenue factor");
   long income=e.CoreLifetimeIncome;int xp=e.Xp;e.CoreRevenue(500);Eq(e.Xp-xp,2,"rebalanced revenue xp");e.CoreRevenue(-1);Eq(e.CoreLifetimeIncome,income+500,"positive income only");Eq(e.CoreRecentIncome(),500L,"rolling income");e.CoreTick(61);Eq(e.CoreRecentIncome(),0L,"rolling expiry");
-  for(int r=0;r<=20;r++){var old=new Empire();old.Skills[0]=old.Skills[1]=r;old.Points=2451;old.Normalize();Eq(old.TreePoints,246,"legacy conversion "+r);Eq(old.Points,2451,"reserve retained");Ok(old.CoreBagBonus()>=Empire.BagBonus(r),"bag not reduced");Ok(old.CoreComboWindow()>=5+Empire.SkillPowerForRank(r),"combo not reduced");Ok(old.CoreEnergyFactor()<=1-.06f*Empire.SkillPowerForRank(r)+.00001f,"energy not reduced");old.TreePoints--;Ok(!old.EnsureTree(),"migration once");Eq(old.TreePoints,245,"not reconverted");}
+  for(int r=0;r<=20;r++){var old=new Empire();old.Skills[0]=old.Skills[1]=r;old.Points=2451;old.Normalize();Eq(old.TreePoints,246,"legacy conversion "+r);Eq(old.Points,2451,"reserve retained");Ok(old.CoreBagBonus()>=Empire.BagBonus(r),"bag not reduced");Ok(old.CoreComboWindow()>=5+Empire.SkillPowerForRank(r),"combo not reduced");Ok(old.CoreEnergyFactor()>=.70f&&old.CoreEnergyFactor()<=1f,"legacy energy follows new balance");old.TreePoints--;Ok(!old.EnsureTree(),"migration once");Eq(old.TreePoints,245,"not reconverted");}
   var low=new Empire();low.CoreBegin(0);low.TreePoints=0;Ok(!low.LearnTree(0,1),"insufficient points");Eq(low.TreeRank(0),0,"no partial change");Eq(low.TreePointPrice(),1000,"first purchase");
   string f=Path.Combine(Fresh("tree-v5"),"profile.json");e.Save(f);var loaded=Empire.Load(f);Eq(loaded.TreeTotal(),100,"tree roundtrip");Eq(loaded.TreePoints,e.TreePoints,"points roundtrip");Eq(loaded.CoreLifetimeIncome,e.CoreLifetimeIncome,"income roundtrip");Eq(loaded.CoreRecentIncome(),0L,"session income not serialized");loaded.TreeRanks[0]=11;Ok(!Empire.CheckShape(loaded,out _),"invalid tree rank rejected");
  }
@@ -110,9 +148,9 @@ static class Tests {
  Eq(Empire.Decide(op,new OpSnapshot{Cash=10000,StateHash=before}),Fix.Confirm,"no payout no reversal");Eq(Empire.Decide(op,new OpSnapshot{Cash=12000,StateHash=before}),Fix.Flag,"ambiguous payout flagged");
  Ok(e.ExchangeSurplusPoints()&&!e.ExchangeSurplusPoints(),"no overdraft");Eq(e.TreePoints,0,"no negative points");
  string f=Path.Combine(Fresh("balance26"),"profile.json");e.Save(f);var restored=Empire.Load(f);Eq(restored.PointExchanges,2,"exchange count persists");
- restored.Version=9;restored.TreePoints=37;int oldXp=restored.Xp;File.WriteAllText(f,JsonSerializer.Serialize(restored,Empire.Options));restored=Empire.Load(f);Eq(restored.Version,10,"v9 migration");Eq(restored.TreePoints,37,"no retroactive points");Eq(restored.Xp,oldXp,"migration keeps XP");
- e.BeerRanks=new[]{5,5,4};e.CoreDrink();float ordinary=e.CoreEnergyFactor();e.BeerRanks[2]=5;Ok(!e.BeerMasteryActive(),"mastery snapshot next beer");e.CoreDrink();Ok(e.BeerMasteryActive(),"15/15 mastery active");Ok(Math.Abs(e.CoreEnergyFactor()-ordinary*.95f)<.001f,"mastery remaining energy only");Eq(e.CoreBeerActivePower(),50,"no extra XP");e.CoreTick(46);Ok(!e.BeerMasteryActive(),"no ongoing mastery");
- e.CoreGain(200000);e.CoreDrink();Ok(Math.Abs(e.CoreEnergyFactor(true)-.218025f)<.001f,"energy combined floor and stacking");
+ restored.Version=9;restored.TreePoints=37;int oldXp=restored.Xp;File.WriteAllText(f,JsonSerializer.Serialize(restored,Empire.Options));restored=Empire.Load(f);Eq(restored.Version,Empire.CurrentVersion,"v9 migration");Eq(restored.TreePoints,37,"no retroactive points");Eq(restored.Xp,oldXp,"migration keeps XP");
+ e.BeerRanks=new[]{5,5,4};e.CoreDrink();float ordinary=e.CoreEnergyFactor();e.BeerRanks[2]=5;Ok(!e.BeerMasteryActive(),"mastery snapshot next beer");e.CoreDrink();Ok(e.BeerMasteryActive(),"15/15 mastery active");Ok(Math.Abs(e.CoreEnergyFactor()-ordinary*.98f)<.001f,"mastery remaining energy only");Eq(e.CoreBeerActivePower(),50,"no extra XP");e.CoreTick(46);Ok(!e.BeerMasteryActive(),"no ongoing mastery");
+ e.CoreGain(200000);e.CoreDrink();Ok(Math.Abs(e.CoreEnergyFactor(true)-(.8f*.97f*.96f*.98f))<.001f,"energy combined floor and stacking");
  Ok(Math.Abs(e.CoreIncomeFactor(1000)-2.50f)<.001f,"income combined cap");Ok(e.CoreIncomeFactor(100)>=2f,"income remains meaningful");
 }
 static void BeerBalanceTests(){
@@ -145,10 +183,10 @@ static void BeerBalanceTests(){
   copy.CoreXpRemainder=1000;Ok(!Empire.CheckShape(copy,out _),"invalid XP remainder rejected");
   var max=new Empire();max.CoreBegin(0);for(int i=0;i<10;i++)max.TreeRanks[i]=10;
   before=max.Xp;for(int i=0;i<100;i++){max.CorePickup();max.CoreTick(.2f);}
-  Eq(max.Xp-before,380,"max tree 100 pickups = 380 XP");
+  Eq(max.Xp-before,384,"max tree 100 pickups = 384 XP");
   before=max.Xp;max.CoreRevenue(500000);Eq(max.Xp-before,12,"capped revenue reward");
   before=max.Xp;max.CoreCard(true,false,false);Eq(max.Xp-before,26,"max tree new card = 26 XP");
-  var saved=Path.Combine(Fresh("beer-upgrades"),"profile.json");boost.Save(saved);var restored=Empire.Load(saved);Eq(restored.BeerTotal(),15,"beer ranks saved");Eq(restored.Version,10,"profile v9");Eq(restored.TreeTotal(),0,"separate tree persisted");
+  var saved=Path.Combine(Fresh("beer-upgrades"),"profile.json");boost.Save(saved);var restored=Empire.Load(saved);Eq(restored.BeerTotal(),15,"beer ranks saved");Eq(restored.Version,Empire.CurrentVersion,"profile v9");Eq(restored.TreeTotal(),0,"separate tree persisted");
   var legacy=new Empire{Version=5};legacy.CoreBegin(0);int oldXP=legacy.Xp,oldPoints=legacy.ActivePoints();string l=Path.Combine(Fresh("beer-v5"),"profile.json");File.WriteAllText(l,JsonSerializer.Serialize(legacy,Empire.Options));var migrated=Empire.Load(l,out bool changed);Ok(changed,"v5 to v9 migration");Eq(migrated.Xp,oldXP,"legacy xp unchanged");Eq(migrated.ActivePoints(),oldPoints,"legacy points unchanged");Eq(migrated.BeerTotal(),0,"legacy beer begins at base");
   var hash=new Empire();hash.CoreBegin(0);hash.CoreGain(20000);long prior=hash.StateHash();Ok(hash.UpgradeBeer(0)&&prior!=hash.StateHash(),"beer purchase changes recovery journal hash");
   var fullBoost=new Empire();fullBoost.CoreBegin(0);fullBoost.BeerRanks=new[]{5,5,5};fullBoost.CoreDrink();before=fullBoost.Xp;for(int i=0;i<100;i++){fullBoost.CorePickup();fullBoost.CoreTick(.2f);}Eq(fullBoost.Xp-before,180,"maximum beer 100 pickups: +50%");
@@ -174,7 +212,7 @@ static void BeerBalanceTests(){
   e=New();e.Version=7;e.CoreGain(500);e.BeerRanks[1]=3;int xp=e.Xp,points=e.ActivePoints();
   // Serialize legacy schema without the new field.
   var old=JsonSerializer.Deserialize<Dictionary<string,JsonElement>>(JsonSerializer.Serialize(e,Empire.Options));old.Remove("BeerChargeMilli");File.WriteAllText(file,JsonSerializer.Serialize(old));
-  copy=Empire.Load(file,out bool migrated);Ok(migrated,"v7 reserve migration");Eq(copy.Version,10,"v9 schema");Eq(copy.BeerChargeMilli,120000,"legacy starts with full reserve");Eq(copy.Xp,xp,"legacy XP intact");Eq(copy.ActivePoints(),points,"legacy points intact");Eq(copy.BeerRank(1),3,"legacy upgrades intact");
+  copy=Empire.Load(file,out bool migrated);Ok(migrated,"v7 reserve migration");Eq(copy.Version,Empire.CurrentVersion,"v9 schema");Eq(copy.BeerChargeMilli,120000,"legacy starts with full reserve");Eq(copy.Xp,xp,"legacy XP intact");Eq(copy.ActivePoints(),points,"legacy points intact");Eq(copy.BeerRank(1),3,"legacy upgrades intact");
  }
  static void MasteryTests(){
   Eq(SkillTree.Explanations.Length,SkillTree.NodeCount,"all ten skills explained");
@@ -191,18 +229,18 @@ static void BeerBalanceTests(){
   Empire New(){var e=new Empire();e.CoreBegin(0);return e;}
   Eq(SkillTree.MasteryNames.Length,10,"ten skill masteries");Eq(SkillTree.MasteryText.Length,10,"ten mastery descriptions");Eq(Empire.BeerMasteryNames.Length,3,"three beer masteries");Eq(Empire.BeerMasteryText.Length,3,"three beer descriptions");
   var e=New();e.TreeRanks[0]=9;Eq(e.CoreBagBonus(),18,"rank nine bag");e.TreeRanks[0]=10;Eq(e.CoreBagBonus(),25,"reserve compartment");
-  e.TreeRanks[1]=9;Ok(Math.Abs(e.CoreEnergyFactor(true)-.46f)<.001f,"no low-energy mastery at nine");e.TreeRanks[1]=10;Ok(Math.Abs(e.CoreEnergyFactor(true)-.34f)<.001f,"low energy mastery");Ok(Math.Abs(e.CoreEnergyFactor()-.4f)<.001f,"normal energy");
-  e.BeerRanks[0]=5;Ok(!e.BeerEnergyActive(),"requires drink");e.CoreDrink();Ok(Math.Abs(e.CoreEnergyFactor(true)-.306f)<.001f,"energy mastery multiplicative");Ok(Math.Abs(e.CoreEnergyFactor()-.36f)<.001f,"beer energy mastery");e.CoreTick(26);Ok(!e.BeerEnergyActive(),"beer energy bonus expires");
+  e.TreeRanks[1]=9;Ok(Math.Abs(e.CoreEnergyFactor(true)-.865f)<.001f,"no low-energy mastery at nine");e.TreeRanks[1]=10;Ok(Math.Abs(e.CoreEnergyFactor(true)-(.85f*.97f))<.001f,"low energy mastery");Ok(Math.Abs(e.CoreEnergyFactor()-.85f)<.001f,"normal energy");
+  e.BeerRanks[0]=5;Ok(!e.BeerEnergyActive(),"requires drink");e.CoreDrink();Ok(Math.Abs(e.CoreEnergyFactor(true)-(.85f*.97f*.96f))<.001f,"energy mastery multiplicative");Ok(Math.Abs(e.CoreEnergyFactor()-(.85f*.96f))<.001f,"beer energy mastery");e.CoreTick(26);Ok(!e.BeerEnergyActive(),"beer energy bonus expires");
   e=New();e.TreeRanks[2]=10;for(int i=0;i<10;i++)e.CorePickup();e.CoreTick(15.1f);Eq(e.Combo,10,"skill protects established series");Ok(!e.CoreSeriesGuardReady(),"guard spent");e.CoreTick(1);e.CorePickup();Eq(e.Combo,11,"pickup during grace continues series");e.CoreTick(15.1f);Eq(e.Combo,0,"guard once per series");Ok(e.CoreSeriesGuardReady(),"new series resets guard");
   e=New();e.TreeRanks[2]=10;e.BeerRanks[1]=5;e.BeerRanks[2]=5;e.CoreDrink();for(int i=0;i<10;i++)e.CorePickup();e.CoreTick(20.1f);Eq(e.Combo,10,"beer protects established series");Ok(!e.BeerGuardReady(),"beer guard consumed");Ok(e.CoreSeriesGuardReady(),"skill guard not consumed in same gap");e.CoreTick(4);Eq(e.Combo,0,"graces not stacked");
-  e=New();e.TreeRanks[3]=10;for(int i=1;i<25;i++)Ok(!e.CorePickup(),"no refund before pickup 25");Ok(e.CorePickup(),"25th pickup triggers refund");Ok(!e.CorePickup(),"next pickup not refunded");Eq(Empire.CoreEnergyRefund(40,100),3f,"refund three percent");Eq(Empire.CoreEnergyRefund(50,100),0f,"refund threshold");Eq(Empire.CoreEnergyRefund(20,500),4f,"refund capped");Eq(Empire.CoreEnergyRefund(10,float.NaN),0f,"invalid stat rejected");
+  e=New();e.TreeRanks[3]=10;for(int i=1;i<25;i++)Ok(!e.CorePickup(),"no bonus before pickup 25");int masteryBefore=e.Xp;Ok(e.CorePickup(),"25th pickup triggers XP");Eq(e.Xp-masteryBefore,4,"25th pickup gives one extra XP");Ok(!e.CorePickup(),"next pickup no mastery");
   e=New();e.TreeRanks[5]=e.TreeRanks[6]=10;foreach(var pair in new[]{(49f,2f),(50f,2.05f),(249f,2.05f),(250f,2.2f),(1000f,2.25f),(10000f,2.21f)})Ok(Math.Abs(e.CoreIncomeFactor(pair.Item1)-pair.Item2)<.001f,"income mastery "+pair.Item1);
   e=New();e.TreeRanks[7]=10;int start=e.Xp;for(int i=0;i<5;i++)e.CoreCard(false,false,false);string file=Path.Combine(Fresh("mastery"),"profile.json");e.Save(file);e=Empire.Load(file);Eq(e.CardMasteryProgress,5,"duplicate progress persisted");for(int i=0;i<5;i++)e.CoreCard(false,false,false);Eq(e.Xp-start,75,"every tenth duplicate earns five");Eq(e.CardMasteryProgress,0,"duplicate progress resets");
   e=New();e.TreeRanks[9]=10;e.BeerRanks[0]=5;e.CoreDrink();start=e.Xp;e.CoreCard(true,true,true);Eq(e.Xp-start,23,"new card and foil award one capstone");start=e.Xp;e.CoreCard(false,true,false);Eq(e.Xp-start,20,"new foil capstone");start=e.Xp;e.CoreCard(false,false,true);Eq(e.Xp-start,12,"quality does not trigger capstone");
   e=New();e.TreeRanks[8]=10;start=e.Xp;e.CoreRevenue(1);Eq(e.RevenueMasteryRemainder,10,"small payout carried");e.Save(file);e=Empire.Load(file);Eq(e.RevenueMasteryRemainder,10,"small payout remainder persisted");for(int i=1;i<500;i++)e.CoreRevenue(1);Eq(e.Xp-start,2,"500 small payouts equal one large payout");start=e.Xp;e.CoreRevenue(1);e.CoreRevenue(500000);Eq(e.Xp-start,12,"revenue capped");Eq(e.RevenueMasteryRemainder,0,"cap clears carry");e.RevenueMasteryRemainder=125;Ok(!Empire.CheckShape(e,out _),"invalid revenue carry rejected");e.RevenueMasteryRemainder=0;e.CardMasteryProgress=10;Ok(!Empire.CheckShape(e,out _),"invalid card carry rejected");
   e=New();e.BeerRanks[1]=5;e.CoreDrink();e.CoreTick(10);e.CoreRevenue(249);Eq(e.CoreBeerRemaining(),35f,"small payout does not extend");e.CoreRevenue(250);Eq(e.CoreBeerRemaining(),40f,"qualifying payout extends by five");e.CoreRevenue(250);Eq(e.CoreBeerRemaining(),40f,"only one extension per drink");e.CoreDrink();e.CoreTick(2);e.CoreRevenue(250);Eq(e.CoreBeerRemaining(),45f,"extension capped");
-  e=New();for(int i=0;i<10;i++)e.TreeRanks[i]=10;e.BeerRanks=new[]{5,5,5};e.CoreDrink();start=e.Xp;for(int i=0;i<100;i++){e.CorePickup();e.CoreTick(.2f);}Eq(e.Xp-start,565,"max beer and tree 565 XP");start=e.Xp;for(int i=0;i<10;i++)e.CorePickup();Eq(e.Xp-start,30,"perfect series capstone not repeated after reserve exhaustion");
-  e=New();e.Version=6;e.CoreGain(20000);e.TreeRanks[0]=10;e.BeerRanks[0]=5;int xp=e.Xp,points=e.ActivePoints();File.WriteAllText(file,JsonSerializer.Serialize(e,Empire.Options));var m=Empire.Load(file,out bool migrated);Ok(migrated,"v6 migration");Eq(m.Version,10,"v9 profile");Eq(m.Xp,xp,"XP retained");Eq(m.ActivePoints(),points,"points retained");Eq(m.TreeRank(0),10,"tree ranks retained");Eq(m.BeerRank(0),5,"beer ranks retained");
+  e=New();for(int i=0;i<10;i++)e.TreeRanks[i]=10;e.BeerRanks=new[]{5,5,5};e.CoreDrink();start=e.Xp;for(int i=0;i<100;i++){e.CorePickup();e.CoreTick(.2f);}Eq(e.Xp-start,569,"max beer and tree 569 XP");start=e.Xp;for(int i=0;i<10;i++)e.CorePickup();Eq(e.Xp-start,30,"perfect series capstone not repeated after reserve exhaustion");
+  e=New();e.Version=6;e.CoreGain(20000);e.TreeRanks[0]=10;e.BeerRanks[0]=5;int xp=e.Xp,points=e.ActivePoints();File.WriteAllText(file,JsonSerializer.Serialize(e,Empire.Options));var m=Empire.Load(file,out bool migrated);Ok(migrated,"v6 migration");Eq(m.Version,Empire.CurrentVersion,"v9 profile");Eq(m.Xp,xp,"XP retained");Eq(m.ActivePoints(),points,"points retained");Eq(m.TreeRank(0),10,"tree ranks retained");Eq(m.BeerRank(0),5,"beer ranks retained");
  }
  static void ModeResumeTests(){
   string dir=Fresh("mode-resume");
@@ -321,7 +359,7 @@ static void BeerBalanceTests(){
   var e=new Empire();e.Begin(300);e.PlayMode=1;int xp=e.Xp,points=e.Points;
   Ok(!ModePolicy.Active(false,true,e.Started,e.PlayMode)&&!ModePolicy.Active(true,true,e.Started,e.PlayMode),"Classic stays Classic after menu re-enable");
   Eq(e.Xp,xp,"global switch preserves experience");Eq(e.Points,points,"global switch preserves points"); 
-  for(int id=-2;id<20;id++){Eq(TabletPagePolicy.Visible(id),id==0||id==1||id==15,"stage page visibility "+id);Eq(TabletPagePolicy.Resolve(id),id==1||id==15?id:0,"stage page resolution "+id);}
+  Ok(TabletPagePolicy.Navigation.SequenceEqual(new[]{0,1,15,2,16}),"tablet navigation order"); Eq(TabletPagePolicy.NavY(16,4),605,"guide anchored bottom");Eq(TabletPagePolicy.NavY(2,3),184,"equipment keeps top position");for(int id=-2;id<20;id++){Eq(TabletPagePolicy.Visible(id),id==0||id==1||id==2||id==15||id==16,"stage page visibility "+id);Eq(TabletPagePolicy.Resolve(id),id==1||id==2||id==15||id==16?id:0,"stage page resolution "+id);}
   e.Skills[0]=12;e.Auto=true;e.Workshop=3;TabletPagePolicy.Resolve(13);
   Ok(e.Skills[0]==12&&e.Auto&&e.Workshop==3,"hiding UI does not alter progression or machinery");
  }
@@ -691,16 +729,16 @@ static void BeerBalanceTests(){
   Eq(HudPresentation.Fraction(float.NaN),0f,"HUD NaN clamp");
   Eq(HudPresentation.Fraction(float.PositiveInfinity),0f,"HUD infinity clamp");
   var skin=new Empire();
-  Ok(skin.IllustratedHud,"illustrated HUD default");
+  Ok(skin.IllustratedHud,"illustrated HUD default");Ok(skin.EffectsHud,"temporary HUD default");
   var directory=Fresh("hud-skin");string file=Path.Combine(directory,"0.json");
-  skin.Begin(0);skin.IllustratedHud=false;skin.Save(file);
+  skin.Begin(0);skin.IllustratedHud=false;skin.EffectsHud=false;skin.Save(file);Ok(!Empire.Load(file).EffectsHud,"temporary HUD preference persists");
   Ok(!Empire.Load(file).IllustratedHud,"simple HUD preference persists");
   var json=JsonNode.Parse(File.ReadAllText(file)).AsObject();
-  json.Remove("IllustratedHud");File.WriteAllText(file,json.ToJsonString());
-  Ok(Empire.Load(file).IllustratedHud,"old profile defaults to illustrated HUD");
+  json.Remove("IllustratedHud");json.Remove("EffectsHud");File.WriteAllText(file,json.ToJsonString());
+  Ok(Empire.Load(file).IllustratedHud,"old profile defaults to illustrated HUD");Ok(Empire.Load(file).EffectsHud,"old profile defaults to temporary HUD");
   var configs=new[]{(1280,720),(1920,1080),(2048,1280),(2560,1440)};
   foreach(var (sw,sh) in configs){
-   string tag=sw+"x"+sh;
+   string tag=sw+"x"+sh;var ep=HudLayout.EffectPlace(sw,sh);Ok(ep.X>=0&&ep.Y>=0&&ep.X+ep.W<=sw&&ep.Y+ep.H<=sh,"effect panel fits "+tag);Ok(Math.Abs(ep.X+ep.W/2-sw/2f)<.001f,"effect panel centered "+tag);
    foreach(float user in new[]{0.7f,1f,1.5f,2f}){
     float f=HudLayout.Factor(sw,sh,user);
     string t=tag+"@"+user;
