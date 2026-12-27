@@ -7,7 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 namespace Expanded;
 public sealed partial class Empire {
- public const int CurrentVersion=10;
+ public const int CurrentVersion=12;
  public static readonly string[] Branch={"Збирач","Бізнесмен","Колекціонер","Інженер","Удача","Дослідник","Промисловець"};
  public static readonly string[] Gear={"Металошукач","Сканер карток","Пилосос","Дрони","Прес","Термінал продажу","Екзоскелет"};
  public static readonly string[] Grades={"Звичайний","Незвичайний","Рідкісний","Епічний","Легендарний","Міфічний","Унікальний"};
@@ -20,7 +20,7 @@ public sealed partial class Empire {
  // Version=0 is intentional: old JSON files do not contain the field, so the
  // default must stay below CurrentVersion until Save()/Normalize() upgrades it.
  public int Version;
- public bool Started,Auto=true,Sale=true,Regen=true,Luck=true,Industry=true,Hud=true,IllustratedHud=true;
+ public bool Started,Auto=true,Sale=true,Regen=true,Luck=true,Industry=true,Hud=true,IllustratedHud=true,EffectsHud=true;
  public int PlayMode; // 0=Expanded, 1=Classic (mod effects off for this slot)
  public int BidId,BidAmount; public int PileSize,PileSpeed,EliteRemaining,EliteZone=-1,EliteKind,NextElite=60,Restored;
  public int AlbumOwned,AlbumTotal,AlbumFoils;
@@ -162,13 +162,13 @@ public sealed partial class Empire {
  // Foundation phase: only natural collection and skill progression. A separate
  // non-persisted clock prevents paused contracts/research/events from expiring.
  [JsonIgnore] private float coreSeconds;
- public bool CorePickup(){
+ public bool CorePickup(int category=-1){
   if(!Started)return false;EnsureTree();
   bool boosted=CoreBeerActive();bool advanced=Picked<int.MaxValue;Picked=(int)Math.Min(int.MaxValue,(long)Picked+1);CoreGainUnits(20+4*TreeRanks[3],true);
-  CoreSeriesAlive();int previous=Combo;Combo=Math.Min(100,Combo+1);
+  GearPickup(category);CoreSeriesAlive();int previous=Combo;Combo=Math.Min(100,Combo+1);
   Last=coreSeconds;coreGraceDeadline=-1;Best=Math.Max(Combo,Best);
   if(Combo>previous&&Combo%10==0){CoreGainUnits(40+10*TreeRanks[4],true);if(Combo==100&&TreeRanks[4]==10)CoreGain(10);}
-  CoreBeerPickup(boosted);return advanced&&TreeRanks[3]==10&&Picked%25==0;
+  CoreBeerPickup(boosted);bool mastery=advanced&&TreeRanks[3]==10&&Picked%25==0;if(mastery)CoreGain(1);return mastery;
  }
  public void CoreTick(float dt){
   if(!Started||dt<=0||float.IsNaN(dt)||float.IsInfinity(dt))return;
@@ -180,17 +180,19 @@ public sealed partial class Empire {
   if(TreeRanks[9]==10&&(newCard||newFoil))CoreGain(6);
  }
  public int CoreBagBonus()=>2*TreeRank(0)+MilestoneBag()+(TreeRank(0)==10?5:0)+(BranchMastered(0)?5:0);
-  public float CoreComboWindow()=>5+TreeRank(2)+CoreBeerActiveCombo()+(TreeMastered()?2:0);
- public float CoreEnergyFactor(bool lowEnergy=false){
-  float factor=Math.Max(.30f,1-(6*TreeRank(1)+MilestoneEnergy())/100f);
-  if(lowEnergy&&TreeRank(1)==10)factor*=.85f;
-  if(BeerEnergyActive())factor*=.90f;
-  if(BeerMasteryActive())factor*=.95f;
-  return Math.Max(.20f,factor);
+  public float CorePassiveComboWindow()=>5+TreeRank(2)+(TreeMastered()?2:0);
+ public float CoreComboWindow()=>CorePassiveComboWindow()+CoreBeerActiveCombo();
+ public float CorePassiveEnergyFactor(bool lowEnergy=false){
+  float factor=1-(1.5f*TreeRank(1)+MilestoneEnergy())/100f;
+  if(lowEnergy&&TreeRank(1)==10)factor*=.97f;
+  return factor;
  }
- public static float CoreEnergyRefund(float current,float cap){
-  if(float.IsNaN(current)||float.IsInfinity(current)||float.IsNaN(cap)||float.IsInfinity(cap)||cap<=0||cap>10000||current<0||current>=cap*.5f)return 0;
-  return Math.Min(cap-current,Math.Min(4f,cap*.03f));
+ public float BeerTemporaryEnergyFactor()=>(BeerEnergyActive()?.96f:1f)*(BeerMasteryActive()?.98f:1f);
+ public float CoreEnergyFactor(bool lowEnergy=false){
+  float factor=CorePassiveEnergyFactor(lowEnergy);
+  if(BeerEnergyActive())factor*=.96f;
+  if(BeerMasteryActive())factor*=.98f;
+  return Math.Max(.70f,factor);
  }
  public float CoreIncomeFactor(float baseAmount=0){
   float factor=1+(10*TreeRank(5)+MilestoneIncome()+(BranchMastered(1)?5:0)+(baseAmount>=250?2*TreeRank(6):0))/100f;
@@ -256,7 +258,7 @@ public sealed partial class Empire {
    for(int i=0;i<5;i++){Mix(Stock[i]);Mix(Goods[i]);Mix(Keep[i]);Mix(Reserve[i]);}
    if(BeerRanks.Any(r=>r>0)){Mix(61918);foreach(int r in BeerRanks)Mix(r);}
    if(TreeResetCount>0){Mix(61923);Mix(TreeResetCount);}
-   if(PointExchanges>0){Mix(61926);Mix(PointExchanges);}
+   if(PointExchanges>0){Mix(61926);Mix(PointExchanges);} if(GloveLevel>0){Mix(60607);Mix(GloveLevel);Mix(GloveGrade);} if(BagGearLevel>1||BagGearGrade>0||BagModuleRanks.Any(r=>r>0)){Mix(60600);Mix(BagGearLevel);Mix(BagGearGrade);foreach(int r in BagModuleRanks)Mix(r);foreach(int id in BagModules)Mix(id);}
    return h;
   }
  }
@@ -364,11 +366,11 @@ public sealed partial class Empire {
   if(x.PointExchanges<0){error="Пошкоджено лічильник премій";return false;}
   if(x.TreeResetCount<0){error="Пошкоджено лічильник скидань";return false;}
   if(x.TreeVersion<0||x.TreeVersion>1||(x.TreeVersion==1&&(x.TreeRanks==null||x.TreeRanks.Length!=SkillTree.NodeCount||x.TreeRanks.Any(r=>r<0||r>SkillTree.RankCap)||x.TreePoints<0))){error="Пошкоджено дерево навичок";return false;}
-  if(x.Order<0||x.Order>4){error="Неприпустимий номер замовлення";return false;}
+  if(!x.GloveShape()){error="Пошкоджено спорядження рукавичок";return false;} if(!x.BagShape()){error="Пошкоджено спорядження мішка";return false;} if(x.Order<0||x.Order>4){error="Неприпустимий номер замовлення";return false;}
   if(float.IsNaN(x.Seconds)||float.IsInfinity(x.Seconds)||float.IsNaN(x.Scale)||float.IsInfinity(x.Scale)){error="Неприпустимі числа профілю";return false;}
   return true;
  }
- public bool Normalize(){
+ public bool Normalize(){ if(GloveCharge>GloveNeed()){GloveCharge=GloveNeed();Dirty=true;}
   bool progressionChanged=EnsureProgression();
   bool changed=false;
   if(Version<2){
@@ -448,6 +450,12 @@ public sealed class JournalOp {
 }
 public static class HudLayout {
  public const int BarWidth=200;
+ public static (float X,float Y,float W,float H) EffectPlace(int sw,int sh){
+  if(sw<=0||sh<=0)return (0,0,0,0);
+  float w=Math.Min(sw*.32f,sh*.34f),h=Math.Clamp(sh*.074f,34f,110f);
+  h=Math.Min(h,sh*.20f);
+  return ((sw-w)/2f,sh*.052f,w,h);
+ }
  public static (float X,float Y,float W,float H) TabletHintPlace(int sw,int sh){
   if(sw<=0||sh<=0)return (0,0,0,0);
   // Reference: user's 2048x1280 screenshot, J cap y=1203..1247.
@@ -508,7 +516,9 @@ internal static class ReleasePhase {
  }
 }
 internal static class TabletPagePolicy {
- internal static bool Visible(int id)=>id==0||id==1||id==15;
+ internal static readonly int[] Navigation={0,1,15,2,16};
+ internal static int NavY(int id,int index)=>id==16?605:76+index*36;
+ internal static bool Visible(int id)=>id==0||id==1||id==2||id==15||id==16;
  internal static int Resolve(int requested)=>Visible(requested)?requested:0;
 }
 
