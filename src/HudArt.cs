@@ -95,7 +95,7 @@ internal static class HudArt {
   return s;
  }
  static void Text(Rect r,string value,GUIStyle style,int size){
-  var content=new GUIContent(value);
+  var content=new GUIContent(UiLocale.Tr(value));
   style.fontSize=Math.Max(8,size);
   // Large balances, long material names, and smaller display scales must not
   // overlap the adjacent value. Fit to the physical pixel width.
@@ -115,7 +115,7 @@ internal static class HudArt {
   Mod.Self.Log.LogInfo("HUD: illustrated notification sprites initialized");
  }
  static void MultiLine(Rect r,string value,GUIStyle style,int size){
-  var content=new GUIContent(value??"");
+  var content=new GUIContent(UiLocale.Tr(value??""));
   style.fontSize=Math.Max(9,size);
   while(style.fontSize>9&&style.CalcHeight(content,r.width)>r.height+1)style.fontSize--;
   GUI.Label(r,content,style);
@@ -179,6 +179,21 @@ internal static class HudArt {
   if(tabletButton==null)tabletButton=TextStyle(TextAnchor.MiddleCenter);
   return GUI.Button(r,new GUIContent(""),tabletButton);
  }
+ internal static void ActiveBuff(Rect r,string text,string timer,string detail,float progress){
+  if(TabletReady())TabletPanel(r,6);
+  else{Solid(r,Ink);Solid(Part(r,.008f,.035f,.984f,.93f),new Color(1,.976f,.89f));}
+  BeerIcon(Part(r,.025f,.10f,.15f,.73f));
+  if(noticeTitle==null)noticeTitle=TextStyle(TextAnchor.MiddleLeft);
+  if(right==null)right=TextStyle(TextAnchor.MiddleRight);
+  if(noticeStrip==null)noticeStrip=TextStyle(TextAnchor.MiddleLeft);
+  int size=Math.Max(10,(int)(r.height*.28f));
+  Text(Part(r,.19f,.08f,.60f,.37f),text,noticeTitle,size);
+  Text(Part(r,.80f,.08f,.16f,.37f),timer,right,size);
+  Text(Part(r,.19f,.48f,.77f,.24f),detail,noticeStrip,Math.Max(9,(int)(r.height*.195f)));
+  var track=Part(r,.19f,.79f,.77f,.07f);
+  Solid(track,new Color(.68f,.77f,.78f));track.width*=HudPresentation.Fraction(progress);
+  if(track.width>0)Solid(track,new Color(.24f,.66f,.42f));
+ }
  internal static void TabletHint(int sw,int sh){
   if(!hintTried){hintTried=true;try{tabletHint=Load("tablet-hint");}catch(Exception ex){Mod.Self.Log.LogWarning("Tablet hint fallback: "+ex.Message);}}
   if(!tabletHint)return;
@@ -198,7 +213,7 @@ internal static class HudArt {
  internal static bool TabletButton(Rect r,string caption,bool selected,int px){
   Texture(r,selected?on:off);
   if(tabletButton==null){tabletButton=TextStyle(TextAnchor.MiddleCenter);tabletButton.hover.textColor=Ink;tabletButton.active.textColor=Ink;tabletButton.focused.textColor=Ink;}
-  var content=new GUIContent(caption);
+  var content=new GUIContent(UiLocale.Tr(caption));
   tabletButton.fontSize=px;
   while(tabletButton.fontSize>8&&tabletButton.CalcSize(content).x>r.width-8)tabletButton.fontSize--;
   return GUI.Button(r,content,tabletButton);
@@ -211,7 +226,7 @@ internal static class HudArt {
   if(center==null)center=TextStyle(TextAnchor.MiddleCenter);
   center.fontSize=Math.Max(10,(int)(r.height*.50f));
   var old=GUI.enabled;GUI.enabled=old&&enabled;
-  bool clicked=GUI.Button(r,new GUIContent(caption),center);GUI.enabled=old;return clicked;
+  bool clicked=GUI.Button(r,new GUIContent(UiLocale.Tr(caption)),center);GUI.enabled=old;return clicked;
  }
  internal static void AlbumText(Rect r,string caption,bool strong){
   if(left==null)left=TextStyle(TextAnchor.MiddleLeft);
