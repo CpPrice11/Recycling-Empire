@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using UnityEngine;
+using I2.Loc;
 using Il2CppInterop.Runtime.Attributes;
 using Project.Code.Gameplay.Data;
 using Project.Code.Gameplay.Interactions;
@@ -20,11 +21,12 @@ public class Tablet:MonoBehaviour{
  static bool key,reported,painted,groupMove;
  static GUIStyle label,button;
  static float scale,x0,y0;
- static string[] pages={"Огляд","Навички","Спорядження","Автоматика","Склад","Фабрика","Альбом","Завдання","Технології","Торгівля","Мапа","Досягнення","Інтерфейс","Налаштування","Особливі купи","Поліпшення"};
+ static string[] pages={"Огляд","Навички","Спорядження","Автоматика","Склад","Фабрика","Альбом","Завдання","Технології","Торгівля","Мапа","Досягнення","Інтерфейс","Налаштування","Особливі купи","Поліпшення","Довідник"};
  static string[] research={"Оптика • швидший пошук карток","Сортування • +1 сировина","Рекуперація • +2 енергії","Логістика • швидший продаж","Бур • +2 м до збору","Обробка • швидший цех","Каталізатор • дешевші картки"};
  static string[] bots={"Браслет","Магніт","Пакувальник","Доставка","Дрон","Станція","Бригада","Центр керування"};
  public static void Close(){if(!Open)return;resetConfirm=false;Open=false;Time.timeScale=speed;Cursor.lockState=cursor;Cursor.visible=wasVisible;Flush();}
  void Update(){
+  try{UiLocale.Set(UiLocale.Resolve(LocalizationManager.CurrentLanguageCode,LocalizationManager.CurrentLanguage));}catch{}
   try{
    if(!reported){reported=true;Mod.Self.Log.LogInfo("Tablet.Update running");}
    QuickEditionSwitch.Tick();
@@ -53,7 +55,7 @@ public class Tablet:MonoBehaviour{
  static bool themed;
  static void T(float x,float y,string s,float w=620,float h=32){
   if(Open&&themed)HudArt.TabletText(R(x,y,w,h),s,Math.Max(10,(int)(15*scale)));
-  else GUI.Label(R(x,y,w,h),s,label);
+  else GUI.Label(R(x,y,w,h),UiLocale.Tr(s),label);
  }
  static void D(float x,float y,float w,float h,string s,int size=16,bool bold=true){
   if(themed)HudArt.TabletText(R(x,y,w,h),s,Math.Max(9,(int)(size*scale)),bold);
@@ -70,7 +72,7 @@ public class Tablet:MonoBehaviour{
  static bool B(float x,float y,float w,string s,bool active=false){
   if(Open&&themed)return HudArt.TabletButton(R(x,y,w,32),s,active,Math.Max(10,(int)(14*scale)));
   if(active)Fill(x,y,w,32,green);
-  return GUI.Button(R(x,y,w,32),new GUIContent(s),button);
+  return GUI.Button(R(x,y,w,32),new GUIContent(UiLocale.Tr(s)),button);
  }
  [HideFromIl2Cpp]static void Buy(int price,Action grant){
   if(price<=0)return;
@@ -96,12 +98,12 @@ public class Tablet:MonoBehaviour{
    if(!canOpen)return;
    if(!Open&&AlbumArtwork.Draw())return;
    if(!Open&&(!E.Started||E.PlayMode!=0))return; // Classic: no HUD, but T can still open
-   if(!Open&&!E.Hud)return;
+   if(!Open&&!E.Hud&&(!E.EffectsHud||!Game.BeerHookReady||!E.CoreBeerActive()))return;
    if(!painted){painted=true;Mod.Self.Log.LogInfo("Tablet.OnGUI running");}
    if(label==null){label=new GUIStyle(GUI.skin.label);button=new GUIStyle(GUI.skin.button);}
    scale=Math.Min(Screen.width/868f,Screen.height/672f);if(scale<=0)return;
    x0=(Screen.width-850*scale)/2;y0=(Screen.height-650*scale)/2;
-   if(!Open){scale=HudLayout.Factor(Screen.width,Screen.height,E.Scale);if(scale<=0)return;x0=y0=0;label.fontSize=Math.Max(10,(int)(14*scale));HUD();return;}
+   if(!Open){scale=HudLayout.Factor(Screen.width,Screen.height,E.Scale);if(scale<=0)return;x0=y0=0;label.fontSize=Math.Max(10,(int)(14*scale));if(E.Hud)HUD();if(E.EffectsHud&&Game.BeerHookReady&&E.CoreBeerActive())EffectsHUD();return;}
    label.fontSize=Math.Max(11,(int)(16*scale));button.fontSize=Math.Max(10,(int)(15*scale));
    themed=HudArt.TabletReady();
    if(themed){HudArt.TabletPanel(R(0,0,850,650),0);}
@@ -119,17 +121,20 @@ public class Tablet:MonoBehaviour{
     if(B(207,335,285,"Почати з нуля")){E.CoreBegin(0);Flush();}
     if(B(505,335,312,"Врахувати досвід • +"+Existing()+" досвіду",true)){E.CoreBegin(Existing());Flush();}return;
    }
-   tab=TabletPagePolicy.Resolve(tab);int nav=0;for(int i=0;i<pages.Length;i++)if(TabletPagePolicy.Visible(i)){if(B(14,76+nav*36,166,pages[i],i==tab)){if(tab!=i)resetConfirm=false;tab=i;}nav++;}
+   tab=TabletPagePolicy.Resolve(tab);int nav=0;foreach(int i in TabletPagePolicy.Navigation){if(B(14,TabletPagePolicy.NavY(i,nav),166,pages[i],i==tab)){if(tab!=i){resetConfirm=false;overviewBonuses=false;}tab=i;}nav++;}
    if(tab==0){
-    D(17,196,158,24,"Інтерфейс",11);
-    if(B(14,224,166,E.Hud?"HUD: увімк.":"HUD: вимк.",E.Hud)){E.Hud=!E.Hud;E.Dirty=true;Flush();}
+    D(17,238,158,24,"Інтерфейс",11);
+    if(B(14,260,166,E.Hud?"HUD: увімк.":"HUD: вимк.",E.Hud)){E.Hud=!E.Hud;E.Dirty=true;Flush();}
+    if(B(14,296,166,E.EffectsHud?"Ефекти: увімк.":"Ефекти: вимк.",E.EffectsHud)){E.EffectsHud=!E.EffectsHud;E.Dirty=true;Flush();}
    }
    row=0;DrawPage();
    HudArt.Feedback(R(196,588,636,43),E.VisibleMessage());
   }catch(Exception ex){Error(ex);Close();}
  }
  static string N(long n)=>Empire.Group(n);
+ static bool overviewBonuses;
  static void Overview(){
+  if(overviewBonuses){PassiveBonusesPage();return;}
   var journey=E.Progression();E.EnsureTree();
   Panel(196,76,312,125,1);
   D(210,79,285,19,"ПРОГРЕС • "+Empire.Ranks[E.Rank()],12);
@@ -154,14 +159,14 @@ public class Tablet:MonoBehaviour{
   Bar(535,272,281,9,E.AlbumOwned,E.AlbumTotal);
   D(534,297,285,27,(E.AlbumTotal>0?Empire.SkillNumber(100f*E.AlbumOwned/E.AlbumTotal)+"% • ":"")+"Original + Blue",12,false);
   Panel(196,346,636,133,1);
-  D(210,351,590,22,"АКТИВНІ БОНУСИ • "+E.TreeTotal()+" / 100",15);
-  D(210,378,310,23,"Мішок: +"+E.CoreBagBonus()+" місць",13);
-  D(210,402,310,23,"Енерговитрати: −"+Empire.SkillNumber(100*(1-E.CoreEnergyFactor()))+"%",13,false);
-  D(210,426,310,23,"Вікно серії: "+Empire.SkillNumber(E.CoreComboWindow())+" с",13,false);
+  D(210,351,590,22,"ПОСТІЙНІ БОНУСИ • "+E.TreeTotal()+" / 100",15);
+  D(210,378,310,23,"Мішок: +"+(E.CoreBagBonus()+E.BagFlat())+" місць • +"+E.BagCompression()+"% бази",13);
+  D(210,402,310,23,"Енергія (без пива): "+Empire.SkillNumber(100*E.GearPassiveEnergyFactor(false,0))+"% бази",13,false);
+  D(210,426,310,23,"Вікно серії: "+Empire.SkillNumber(E.CorePassiveComboWindow())+" с",13,false);
   D(520,378,295,23,"Виручка: +"+Empire.SkillNumber(100*(E.CoreIncomeFactor()-1))+"%",13);
   D(520,402,295,23,"Ручний збір: +"+Empire.SkillNumber(E.CorePickupBonus())+" XP",13,false);
   D(210,449,395,23,!Game.BeerHookReady?"Пиво: бонус недоступний":E.CoreBeerActive()?"Пиво: +"+E.CoreBeerActivePower()+"% XP • "+Math.Ceiling(E.CoreBeerRemaining())+" с":"Пиво: наснага "+E.BeerChargeShown()+"/"+Empire.BeerChargeMax+" • +"+E.BeerBonus()+"% XP",12,false);
-  if(B(634,436,184,"Навички →"))tab=1;
+  if(B(634,436,184,"Усі бонуси →"))overviewBonuses=true;
   Panel(196,489,636,91,1);
   D(210,494,594,19,"СТАТИСТИКА СЕСІЙ",12);
   D(210,516,590,23,"Зароблено з версії 0.5.17: "+N(E.CoreLifetimeIncome)+" $",15);
@@ -169,6 +174,42 @@ public class Tablet:MonoBehaviour{
   D(210,545,400,25,save+" • Профіль v"+E.Version,12,false);
   if(B(634,541,184,"Оновити дані")){Snapshot();Shared();}
  }
+ static void PassiveBonusesPage(){
+  Panel(196,76,636,49,6);
+  D(210,80,430,23,"ПОСТІЙНІ ТА УМОВНІ БОНУСИ",16);
+  D(210,105,430,16,"Без тимчасової дії пива.",11,false);
+  if(B(670,84,150,"‹ До огляду")){overviewBonuses=false;return;}
+  string Pct(float n)=>Empire.SkillNumber(n)+"%";
+  GuideCard(196,135,312,204,"МІСТКІСТЬ МІШКА",
+   "Навички й рівні гравця: +"+E.CoreBagBonus()+" місць.",
+   "Спорядження та модулі: +"+E.BagFlat()+" місць.",
+   "Ущільнення: +"+E.BagCompression()+"% штатної місткості.",
+   "Штатні покупки гри збережені.",
+   "Усі фіксовані місця: +"+(E.CoreBagBonus()+E.BagFlat())+".",
+   "Ущільнення обмежено +35% бази.");
+  GuideCard(520,135,312,204,"ВИТРАТИ ЕНЕРГІЇ",
+   "Звичайні дії: "+Pct(100*E.GearPassiveEnergyFactor(false,0))+" бази.",
+   "Мішок від 75%: "+Pct(100*E.GearPassiveEnergyFactor(false,1))+" бази.",
+   "Енергія до 25%: "+Pct(100*E.GearPassiveEnergyFactor(true,0))+" бази.",
+   "Обидві умови: "+Pct(100*E.GearPassiveEnergyFactor(true,1))+" бази.",
+   "Каркас: −"+Empire.BagModuleRankValue(1,E.BagActiveRank(1))+"% решти витрат.",
+   "Лямки: −"+Empire.BagModuleRankValue(6,E.BagActiveRank(6))+"% при мішку від 75%.");
+  GuideCard(196,349,312,225,"ЗБІР І ДОСВІД",
+   "Ручний збір: "+Empire.SkillNumber(1+E.CorePickupBonus())+" XP за предмет.",
+   "Кожні 10 у серії: "+Empire.SkillNumber(2+.5f*E.TreeRank(4))+" XP.",
+   "Вікно серії: "+Empire.SkillNumber(E.CorePassiveComboWindow())+" с.",
+   E.TreeRank(3)==10?"25-й збір: +1 XP.":"25-й збір: майстерність не відкрита.",
+   E.TreeRank(2)==10?"Захист серії: +3 с, раз за серію.":"Захист серії: майстерність не відкрита.",
+   E.TreeRank(4)==10?"Серія 100: +10 XP.":"Серія 100: майстерність не відкрита.");
+  GuideCard(520,349,312,225,"ВИРУЧКА ТА КАРТКИ",
+   "Штатна виплата: +"+Pct(100*(E.CoreIncomeFactor()-1))+".",
+   "Виплата 100 $: +"+Pct(100*(E.CoreIncomeFactor(100)-1))+".",
+   "Виплата 250 $: +"+Pct(100*(E.CoreIncomeFactor(250)-1))+".",
+   "Виплата 1 000 $: +"+Pct(100*(E.CoreIncomeFactor(1000)-1))+".",
+   "Бонус за картку: +"+Empire.SkillNumber(.3f*E.TreeRank(7))+" XP.",
+   "Бонус за нову знахідку: +"+Empire.SkillNumber(.5f*E.TreeRank(9))+" XP.");
+ }
+
  static int skillBranch,skillNode;static bool resetConfirm;
  static void TreeNode(int id,float x,float y){
   int r=E.TreeRank(id);bool selected=skillNode==id,max=r==10,ready=E.TreeBatch(id,1,out _)>0;
@@ -290,26 +331,213 @@ public class Tablet:MonoBehaviour{
    D(219,y+108,590,14,Empire.BeerMasteryText[id],11,false);
   }
   Fill(197,569,634,16,E.BeerMastered()?gold:new Color(.93f,.86f,.66f));
-  D(210,568,609,17,(E.BeerMastered()?"МАЙСТЕР ПИВА • ДІЄ З НАПОЄМ":"15/15 • МАЙСТЕР ПИВА")+" • −5% решти енерговитрат",11);
+  D(210,568,609,17,(E.BeerMastered()?"МАЙСТЕР ПИВА • ДІЄ З НАПОЄМ":"15/15 • МАЙСТЕР ПИВА")+" • −2% решти енерговитрат",11);
  }
  static string BeerDisplayEffect(int id,int rank)=>id==2?"+"+Math.Clamp(rank,0,5)+" с до серії":Empire.BeerEffect(id,rank);
  static string journeyBeerGate(int next)=>"Потрібен рівень "+Empire.BeerLevel(next);
+ static int bagModule,bagSlot,bagPage; static bool glovePage;
+ static bool BagEmpty()=>Player&&Player._activeBag&&Player._activeBag.Count==0;
+ static void GlovesPage(){
+  Panel(196,76,636,82,1);
+  D(210,80,410,24,"РУКАВИЧКИ • "+E.GloveLevel+"/20",18);
+  if(B(675,78,143,"‹ Мішок"))glovePage=false;
+  D(210,112,600,22,E.GloveLevel==0?"Не придбано • перший рівень відкриває захват":Empire.Grades[E.GloveGrade]+" • "+E.GloveRangeCm()/100f+" м до знахідки",13);
+  Panel(196,169,636,147,1);
+  D(210,173,600,24,"ПОДВІЙНИЙ ЗАХВАТ",16);
+  D(210,200,600,20,E.GloveGrade>=5?"Міфічна: захист серії • пріоритет завдання мішка":E.GloveGrade>=4?"Легендарна: пріоритет категорії завдання мішка":"Ручний збір заряджає один додатковий захват. Не створює предметів.",11,false);
+  D(210,224,410,22,"Заряд: "+E.GloveCharge+" / "+E.GloveNeed()+" • виконано "+N(E.GloveExtra),13);
+  Bar(211,252,605,9,E.GloveCharge,E.GloveNeed());
+  D(210,269,340,24,E.GloveReady()?"Готово: зберіть сміття вручну":"Потрібен заряд і видимий предмет поруч",11,false);
+  if(E.GloveLevel>0&&B(585,268,230,E.GloveEnabled?"Захват: увімк.":"Захват: вимк.",E.GloveEnabled)){E.GloveEnabled=!E.GloveEnabled;E.Dirty=true;Flush();}
+  Panel(196,326,636,93,1);
+  D(210,330,600,24,"РІВЕНЬ • "+E.GloveLevel+"/20",16);
+  D(210,357,340,21,E.CanGloveLevel()?"Наступний заряд: "+Empire.GloveNeed(E.GloveLevel+1,E.GloveGrade)+" зборів":"Максимальний рівень",12,false);
+  if(E.CanGloveLevel()){int price=Empire.GloveLevelPrice(E.GloveLevel+1);if(B(550,354,265,(E.GloveLevel==0?"Придбати":"Поліпшити")+" • "+N(price)+" $",Cash>=price))Buy(price,()=>E.GloveLevelUp());}
+  Panel(196,430,636,150,1);
+  D(210,434,600,23,"РІДКІСТЬ • "+Empire.Grades[E.GloveGrade],15);
+  if(E.GloveGrade<6){
+   int n=E.GloveGrade+1,price=Empire.GloveGradePrice(n);
+   D(210,460,600,20,"Далі: "+Empire.Grades[n]+" • "+(n==4?"пріоритет завдань мішка":n==5?"захист серії":n==6?"вибір категорії":"більша дальність, менше зборів до заряду"),12,false);
+   D(210,483,600,20,"Рівень "+E.GloveLevel+"/"+Empire.GloveGradeLevel(n)+" • ручний збір "+N(E.GloveManual)+"/"+N(Empire.GloveGradeManual(n)),12,false);
+   D(210,506,600,20,"Захвати "+N(E.GloveExtra)+"/"+N(Empire.GloveGradeUses(n))+(n==6?" • гілка Збирача "+(E.BranchMastered(0)?"50/50":"не завершена"):""),12,false);
+   if(E.CanGloveGrade()){if(B(550,537,265,"Підвищити • "+N(price)+" $",Cash>=price))Buy(price,()=>E.GloveGradeUp());}
+   else D(210,542,600,20,"Умови не виконано • "+N(price)+" $",12,false);
+  }else{
+   D(210,465,600,24,"Унікальна здібність • Вибірковий захват",14);
+   D(210,493,600,20,"Виберіть категорію звичайного сміття; заряд не витрачається без знахідки.",11,false);
+   if(B(210,530,605,E.GloveCategory<0?"Категорія: будь-яка →":"Категорія: "+Empire.BagCategoryNames[E.GloveCategory]+" →")){E.GloveCategory=(E.GloveCategory+2)%11-1;E.Dirty=true;Flush();}
+  }
+ }
+ static void BagPage(){
+  if(glovePage){GlovesPage();return;}
+  Panel(196,76,636,91,1);
+  D(210,80,310,24,"МІШОК • "+E.BagGearLevel+"/20",18);
+  D(526,80,142,24,Empire.Grades[E.BagGearGrade],13); if(B(675,78,143,"Рукавички →"))glovePage=true;
+  D(210,111,300,22,"Бонус: +"+E.BagFlat()+" місць • +"+E.BagCompression()+"% бази",13);
+  D(526,111,287,22,"Модулі: "+E.BagModules.Count(i=>i>=0)+"/"+E.BagSlots(),13);
+  D(210,137,600,20,BagLabel()+" • база = штатна місткість без бонусів моду",12,false);
+  if(B(196,174,312,"Розвиток мішка",bagPage==0))bagPage=0;
+  if(B(520,174,312,"Модулі • 12",bagPage==1))bagPage=1;
+  if(bagPage==0){
+   Panel(196,217,636,146,1);
+   D(210,221,600,25,"РІВЕНЬ • "+E.BagGearLevel+"/20",16);
+   Bar(211,252,605,10,E.BagGearLevel,20);
+   D(210,273,320,24,E.CanBagLevel()?(E.BagGearLevel==19?"Наступний: +15 місць":"Наступний: +5 місць"):"Майстерність: +10 місць включено",13);
+   D(210,299,320,22,"Слоти на 5 / 10 / 15 • 20: +10 місць",12,false); D(210,325,600,20,"Кожен рівень додає 5 місць понад покупки гри. Рідкість рівень не скидає.",11,false);
+   int price=Empire.BagLevelPrice(E.BagGearLevel+1);
+   if(E.CanBagLevel()&&B(540,274,276,"Купити • "+N(price)+" $",Cash>=price))Buy(price,()=>{E.BagLevelUp();});
+   Panel(196,375,636,228,1);
+   D(210,380,600,24,"РІДКІСТЬ • "+Empire.Grades[E.BagGearGrade],16);
+   if(E.BagGearGrade<6){
+    int next=E.BagGearGrade+1,goal=Empire.BagGradeGoal(next),cost=Empire.BagGradePrice(next);
+    D(210,411,600,23,"Далі: "+Empire.Grades[next]+" • "+new[]{"","+3 місця","+5 місць загалом","+10% бази","+15% бази","+20% бази","+25% бази та +15 місць"}[next],13);
+    D(210,438,600,22,"Ручний збір: "+N(Math.Min(goal,E.BagCollected))+" / "+N(goal),13,false);
+    Bar(211,467,605,10,E.BagCollected,goal);
+    int level=Empire.BagGradeLevel(next),series=Empire.BagGradeSeries(next),ranks=Empire.BagGradeModules(next);
+    var goals=Empire.BagCategoryGoals(next);
+    string categoryText=string.Join("   •   ",goals.Select(g=>Empire.BagCategoryNames[g.id]+": "+N(Math.Min(g.goal,E.BagCategoryCounts[g.id]))+"/"+N(g.goal)));
+    D(210,480,600,20,categoryText,13);
+    D(210,503,600,20,"Рівень мішка "+E.BagGearLevel+"/"+level+" • рекорд серії "+E.Best+"/"+series,12,false);
+    D(210,524,600,20,(ranks==0?"Модулі не потрібні":"Придбані ранги модулів "+E.BagOwnedRanks()+"/"+ranks)+(next==6?" • дерево "+(E.TreeMastered()?"100/100":"не завершено"):""),12,false);
+    if(E.CanBagGrade()){if(B(540,555,276,"Підвищити • "+N(cost)+" $",Cash>=cost))Buy(cost,()=>{E.BagGradeUp();});}
+    else D(210,561,600,23,"Умови ще не виконано • ціна "+N(cost)+" $",13,false);
+   }else{
+    D(210,420,600,26,"Унікальна здібність • Резерв імперії",17);
+    D(210,457,600,24,"+15 місць понад інші бонуси. Рідкість не скидається.",13,false);
+   }
+   return;
+  }
+  Panel(196,217,636,66,1);
+  D(210,220,600,18,"СЛОТИ • заміна лише з порожнім мішком",12);
+  for(int i=0;i<3;i++){int id=E.BagModules[i];string s=i>=E.BagSlots()?"Рівень "+(i+1)*5:id<0?"Вільний слот":Empire.BagModuleNames[id];if(B(210+i*204,242,196,s,bagSlot==i))bagSlot=i;}
+  Panel(196,291,313,283,1);Panel(519,291,313,283,1);
+  int first=bagModule<6?0:6;
+  for(int i=0;i<6;i++){int id=first+i;string s=Empire.BagModuleNames[id]+" • "+(Empire.BagModuleAvailable(id)?E.BagModuleRank(id)+"/3":"—");if(B(210,300+i*36,285,s,bagModule==id))bagModule=id;}
+  if(B(210,526,139,"‹ 1–6",first==0))bagModule=0;
+  if(B(356,526,139,"7–12 ›",first==6))bagModule=6;
+  int m=bagModule,rank=E.BagModuleRank(m);
+  D(532,296,286,26,Empire.BagModuleNames[m],15);
+  if(!Empire.BagModuleAvailable(m)){
+   D(532,326,286,24,"ЗАПЛАНОВАНО • не активне",12);
+   DetailLines(532,355,286,Empire.BagModuleDescription(m),11);
+   D(532,418,286,22,"Потребує: "+Empire.BagModuleDependency[m],12);
+   D(532,454,286,24,"Поки не можна придбати.",11,false);
+   D(532,478,286,24,"На гру не впливає.",11,false);return;
+  }
+  int installed=Array.IndexOf(E.BagModules,m);
+  string state=installed>=0?"слот "+(installed+1)+" • активний":rank==0?"ще не придбано":"придбано • не активний";
+  D(532,325,286,23,"Ранг "+rank+"/3 • "+state,12);
+  DetailLines(532,351,286,Empire.BagModuleDescription(m),11);
+  if(m==2)D(532,396,286,15,"Межа ущільнення разом із рідкістю: +35%.",10,false);
+  D(532,414,286,15,"БОНУСИ ЗА РАНГАМИ",10);
+  for(int r=1;r<=3;r++){
+   int x=532+(r-1)*95;
+   D(x,431,94,15,r+" • "+Empire.BagModuleRankShort(m,r),10,r==rank);
+  }
+  int modPrice=Empire.BagModulePrice(rank+1);
+  if(E.CanBagModule(m)){
+   if(B(532,452,286,(rank==0?"Придбати":"Поліпшити")+" • "+N(modPrice)+" $",Cash>=modPrice))Buy(modPrice,()=>{E.BagModuleUp(m);});
+  }else D(532,454,286,24,rank==3?"Максимальний ранг": "Відкриється на рівні мішка 5",12,false);
+  bool empty=BagEmpty(),slotOpen=bagSlot<E.BagSlots();
+  if(E.CanEquipBag(bagSlot,m)&&empty&&B(532,490,286,(E.BagModules[bagSlot]>=0?"Замінити у слоті ":"Встановити у слот ")+(bagSlot+1),true)){E.EquipBag(bagSlot,m);Flush();}
+  if(slotOpen&&E.BagModules[bagSlot]>=0&&empty&&B(532,527,286,"Зняти зі слота "+(bagSlot+1))){E.EquipBag(bagSlot,-1);Flush();}
+  else if(rank==0)D(532,533,286,23,"Купіть ранг і встановіть модуль.",11,false);
+  else if(!slotOpen)D(532,533,286,23,"Оберіть відкритий слот.",11,false);
+  else if(!empty)D(532,533,286,23,"Для заміни спорожніть мішок.",11,false);
+  else if(installed>=0)D(532,533,286,23,"Однакові модулі не складаються.",11,false);
+
+ }
+ 
+ static int guideTopic,guideModule;
+ static readonly string[] guideTopics={"Прогрес","Навички","Пиво","Мішок","Модулі","Баланс","Колекція","Рукавички"};
+ static void GuideCard(float x,float y,float w,float h,string title,params string[] lines){
+  Panel(x,y,w,h,1);D(x+13,y+5,w-26,23,title,14);
+  for(int i=0;i<lines.Length;i++)D(x+13,y+36+i*19,w-26,18,lines[i],11,false);
+ }
+ static void GuidePage(){
+  Panel(196,76,636,52,6);
+  D(210,80,600,25,"ДОВІДНИК RECYCLING EMPIRE",17);
+  D(210,105,600,18,"Правила, бонуси та приклади активних механік моду.",11,false);
+  for(int i=0;i<guideTopics.Length;i++){
+   int x=196+(i%4)*160,y=135+(i/4)*36;
+   if(B(x,y,156,guideTopics[i],guideTopic==i))guideTopic=i;
+  }
+  if(guideTopic==4){GuideModules();return;}
+  switch(guideTopic){
+   case 0:
+    GuideCard(196,214,312,171,"ДОСВІД","Ручний збір: 1 XP за предмет.","Серія: 2 XP за кожні 10 зборів.","Серія зростає до 100 предметів.","Навички та пиво підсилюють XP.","Звичайна пауза між зборами: 5 с.");
+    GuideCard(520,214,312,171,"РІВНІ ГРАВЦЯ","Початкові рівні: по 100 XP.","Після 5-го потреба зростає на 10 XP.","Верхня межа — 500 XP за рівень.","За рівень: +4 очки навичок.","Кожен 10-й рівень: ще +2 ОН.");
+    GuideCard(196,394,312,180,"БОНУСИ ЗА РІВНІ","Кожні 10 рівнів — черговий бонус.","+1 місце, +2% виручки, −0,5% енергії.","Чергуються до рівня 300.","Після цього ростуть лише очки.","Поточний рівень: "+N(E.Progression().Level));
+    GuideCard(520,394,312,180,"ВИТРАЧАННЯ ОЧОК","Навички покращуються за ОН.","ОН також можна купувати за гроші.","Ранги повертаються при платному скиданні.","Після 100/100: 10 зайвих ОН за 2 500 $.","Набутий досвід не скидається.");
+    break;
+   case 1:
+    GuideCard(196,214,312,171,"ЗБИРАЧ • 50 РАНГІВ","Мішок: +20 місць (10/10).","Витривалість: −15% витрат.","Ритм: +10 с до серії.","Майстерність: +2 XP за предмет.","Серійний збір: +5 XP за 10 зборів.");
+    GuideCard(520,214,312,171,"БІЗНЕСМЕН • 50 РАНГІВ","Вигідна здача: +100% надходжень.","Великі угоди: +20% виплат від 250 $.","Знання карток: +3 XP за картку.","Досвід торгівлі: 2 XP за 500 $.","Цінні знахідки: +5 XP за знахідку.");
+    GuideCard(196,394,312,180,"ЯК ВІДКРИТИ РАНГИ","Дві гілки, по 5 навичок.","Кожна має 10 рангів.","Спочатку потрібен попередній вузол.","Далі — рівень гравця та очки навичок.","10-й ранг дає окрему майстерність.");
+    GuideCard(520,394,312,180,"ЗАВЕРШЕННЯ ДЕРЕВА","50/50 Збирач: +5 місць у мішку.","50/50 Бізнесмен: +5% виручки.","100/100: +2 с до вікна серії.","Відкриває обмін надлишкових ОН.","Деталі кожного рангу — вкладка «Навички».");
+    break;
+   case 2:
+    GuideCard(196,214,312,171,"ЯК ПРАЦЮЄ ПИВО","Після напою: +20% XP за збір.","Базова тривалість: 25 секунд.","Бонус поширюється на ручні серії.","Повторний напій оновлює дію.","Штатний ефект гри збережений.");
+    GuideCard(520,214,312,171,"НАСНАГА","Запас: до "+Empire.BeerChargeMax+" одиниць.","Активне пиво: −1 за секунду.","Ще −1 за кожен ручний збір.","Без бонусу: +2 за ручний збір.","Нуль наснаги вимикає бонус моду.");
+    GuideCard(196,394,312,180,"ТРИ ПОЛІПШЕННЯ","Бадьорість: до +50% XP.","Тривалість: до 45 секунд дії.","Ритм: до +5 с до серії.","Ранги: рівні гравця 5/15/30/50/80.","Бонуси оновлюються з наступним напоєм.");
+    GuideCard(520,394,312,180,"МАЙСТЕРНІСТЬ ПИВА","Бадьорість 5/5: −4% решти енергії.","Тривалість 5/5: +5 с за виплату від 250 $.","Не вище максимальної тривалості.","Ритм 5/5: +4 с захисту серії, раз за напій.","15/15: ще −2% решти витрат енергії.");
+    break;
+   case 3:
+    GuideCard(196,214,312,171,"РІВНІ МІШКА","Окрема прокачка від 1 до 20.","Кожен наступний рівень: +5 місць.","Рівень 20: додатково +10 місць.","Слоти модулів відкриваються на 5/10/15.","Штатні покупки гри зберігаються.");
+    GuideCard(520,214,312,171,"РІДКІСТЬ","Сім класів; ранг мішка не скидається.","Ручний збір: 150 / 500 / 1 200 / 2 800 /","5 500 / 11 000; окремі категорії сміття.","Рівень, серія, придбані ранги модулів.","Унікальна: мішок 20 і дерево 100/100.");
+    GuideCard(196,394,312,180,"МІСТКІСТЬ","Штатна місткість + бонуси навичок","+ фіксовані місця мішка та модулів","+ ущільнення від штатної місткості.","Наприклад, база 200, ущільнення 10%:","ще 20 місць — без множення навичок.");
+    GuideCard(520,394,312,180,"РІДКІСТЬ І БОНУСИ","Незвичайний: +3 місця.","Рідкісний і вище: +5 місць.","Епічний / легендарний: +10% / +15%.","Міфічний / унікальний: +20% / +25%.","Унікальний додатково дає +15 місць.");
+    break;
+   case 5:
+    GuideCard(196,214,312,171,"ЕНЕРГІЯ","Витривалість: до −15%.","Бонуси за рівні: до −5%.","Решта бонусів множать залишок.","Мінімум 70% штатних витрат.","Штатне відновлення не змінено.");
+    GuideCard(520,214,312,171,"ПРИКЛАД ЕНЕРГІЇ","Якщо дія коштує 10 одиниць:","із навичками та рівнями — 8.","З двома модулями — близько 7,5.","З усіма активними бонусами — від 7.","Лямки діють від 75% заповнення.");
+    GuideCard(196,394,312,180,"МІСТКІСТЬ","Ущільнення мішка + компресор:","не більш як +35% штатної місткості.","Постійну надбавку не множить.","1 модуль займає 1 слот.","Однакові модулі не складаються.");
+    GuideCard(520,394,312,180,"ІНШІ ОБМЕЖЕННЯ","Штатні надходження: до ×2,5.","Досвід торгівлі: до 12 XP за виплату.","Серія: максимум 100 предметів.","Досвід пива діє лише на ручний збір.","Автоматика й фабрика поки вимкнені.");
+    break;
+   case 7:
+    GuideCard(196,214,312,171,"ПОДВІЙНИЙ ЗАХВАТ","Ручний збір заряджає рукавички.","Після заряду наступний збір може","захопити ще один видимий предмет.","Тільки звичайне сміття, не картки.","Заряд витрачається після успіху.");
+    GuideCard(520,214,312,171,"РОЗВИТОК","20 рівнів, 7 класів рідкості.","Рівень скорочує потрібний заряд.","Рідкість збільшує дальність.","Модулі рукавичок поки не відкриті.","Увімкнення — у спорядженні.");
+    GuideCard(196,394,312,180,"ОБМЕЖЕННЯ","Не створює предметів із повітря.","Не збирає через перешкоди.","Потрібні енергія та місце в мішку.","Додатковий захват не заряджає","наступний захват.");
+    GuideCard(520,394,312,180,"УНІКАЛЬНА ЗДІБНІСТЬ","Вибірковий захват за категорією.","Потребує мішка для збору, рівня 20","рукавичок та гілки Збирача 50/50.","Не підвищує шанс випадіння.","Фактичний предмет береться з купи.");
+    break;
+   case 6:
+    GuideCard(196,214,312,171,"КОЛЕКЦІЯ","Відкрийте штатний альбом клавішею J.","Картки мають якість і фольгу.","Ігрові покупки та знахідки збережені.","Мод нараховує XP за штатну видачу.","Відстеження нових знахідок у планшеті.");
+    GuideCard(520,214,312,171,"ДОСВІД ЗА КАРТКИ","Повторна знахідка: 4 XP.","Нова картка: 12 XP.","Нова фольга: 9 XP.","Нова якість: 7 XP.","Навички можуть додати більше XP.");
+    GuideCard(196,394,312,180,"ОРИГІНАЛ І BLUE","Спільна колекція в Recycling Empire.","Оформлення можна перемикати.","Зберігається власний слот режиму.","Штатні механіки Steam не підміняються.","Завершення колекції — через саму гру.");
+    GuideCard(520,394,312,180,"ЩО БУДЕ ДАЛІ","Сканер допомагатиме шукати предмети.","Захисний відсік і кишеня колекціонера","ще не мають активного бонусу.","Фабрика та автоматичні продажі","будуть додані окремими етапами.");
+    break;
+  }
+ }
+ static void GuideModules(){
+  Panel(196,214,313,360,1);Panel(519,214,313,360,1);
+  D(210,219,286,22,"КАТАЛОГ МОДУЛІВ",14);
+  int first=guideModule<6?0:6;
+  for(int i=0;i<6;i++){
+   int id=first+i;
+   if(B(210,252+i*38,285,Empire.BagModuleNames[id]+(Empire.BagModuleAvailable(id)?"":" • —"),guideModule==id))guideModule=id;
+  }
+  if(B(210,489,139,"‹ 1–6",first==0))guideModule=0;
+  if(B(356,489,139,"7–12 ›",first==6))guideModule=6;
+  DetailLines(210,529,286,"— модуль заплановано,\nале він ще не впливає на гру.",11);
+  int m=guideModule;D(532,219,286,23,Empire.BagModuleNames[m],14);
+  D(532,248,286,22,Empire.BagModuleAvailable(m)?"Доступно • 3 ранги":"Заплановано • не активне",12);
+  DetailLines(532,278,286,Empire.BagModuleDescription(m),11);
+  if(Empire.BagModuleAvailable(m)){
+   D(532,337,286,22,"ЕФЕКТ ПО РАНГАХ",12);
+   for(int r=1;r<=3;r++)D(532,365+(r-1)*25,286,22,r+"-й • "+Empire.BagModuleRankShort(m,r)+" • "+N(Empire.BagModulePrice(r))+" $",12,false);
+   DetailLines(532,451,286,"Покупка рангу не встановлює модуль.\nОберіть слот у «Спорядженні».\nЗаміна — лише з порожнім мішком.\nВстановлення безкоштовне.",11);
+  }else{
+   D(532,343,286,22,"Потребує: "+Empire.BagModuleDependency[m],12);
+   DetailLines(532,378,286,"Ефекти та ранги будуть узгоджені\nпісля реалізації відповідної системи.\nКупити або встановити поки не можна.",11);
+  }
+ }
+
  static void DrawPage(){
   switch(TabletPagePolicy.Resolve(tab)){
    case 0:Overview();break;
    case 1:SkillsPage();break;
-   case 15:BeerPage();break;
-   case 2:
-    item=Select(item,7,Empire.Gear[item]);int k=item;row=1;
-    Line("Рівень "+E.Level[k]+"/5    •    Потужність "+E.Power(k));
-    if(E.Level[k]<5)Shop("Поліпшити обладнання",125*(1+E.Level[k]),()=>E.Upgrade(k));
-    if(E.Level[k]>0){
-     Line("Клас • "+Empire.Grades[E.Grade[k]]+"    /    "+new[]{"Більше сировини","Дод. пил","Більше досвіду"}[E.Affix[k]]);
-     if(E.Grade[k]<6)Shop("Підвищити клас",250*(E.Grade[k]+1),()=>E.Grade[k]++);
-     Shop("Змінити властивість",90,()=>E.Affix[k]=(E.Affix[k]+1+Rand.Next(2))%3);
-     if(B(206,386,420,"Модуль • "+new[]{"Немає","Потужність +2","Пошук пилу"}[E.Module[k]])){E.Module[k]=(E.Module[k]+1)%3;E.Dirty=true;}
-     int a=k%5;if(B(206,440,490,"Поліпшити клас за 5 од. • "+Empire.Products[a])&&E.Goods[a]>=5&&E.Grade[k]<6){E.Goods[a]-=5;E.Grade[k]++;E.Dirty=true;}
-    }break;
+   case 15:BeerPage();break; case 16:GuidePage();break;
+   case 2:BagPage();break;
    case 3:
     Line("Етап "+E.AutoStage+"/8  •  "+(E.AutoStage==0?"Ручний збір":bots[E.AutoStage-1]));
     if(E.AutoStage<8)Shop(bots[E.AutoStage],150*(1+E.AutoStage),()=>E.AutoStage++);
@@ -550,6 +778,13 @@ public class Tablet:MonoBehaviour{
   int cap=Stats!=null?Stats.GetUpgradeValueInt(P.BagLevel):0;
   return cap>n?"Мішок   "+n+" / "+cap+"    "+(n*100/cap)+"%":"Мішок • "+n+" шт.";
  }
+ static void EffectsHUD(){
+  var p=HudLayout.EffectPlace(Screen.width,Screen.height);
+  int sec=(int)Math.Ceiling(E.CoreBeerRemaining());if(sec<=0)return;
+  string extra=E.CoreBeerActiveCombo()>0?"Серія +"+E.CoreBeerActiveCombo()+" с":"Ручний збір та серії";
+  if(E.BeerTemporaryEnergyFactor()<1)extra+=" • Енергія до −"+Empire.SkillNumber(100*(1-E.BeerTemporaryEnergyFactor()))+"%";
+  HudArt.ActiveBuff(new Rect(p.X,p.Y,p.W,p.H),"ПИВО • +"+E.CoreBeerActivePower()+"% XP",sec+" с",extra,E.CoreBeerRemaining()/E.CoreBeerActiveDuration());
+ }
  static void HUD(){
   bool illustrated=E.IllustratedHud&&HudArt.Ready();
   int perMin=(int)Math.Min(int.MaxValue,E.RecentIncome());
@@ -561,7 +796,6 @@ public class Tablet:MonoBehaviour{
   string bagValue=!bag?"—":cap>0?count+"/"+cap+" • "+(int)(100*fullness)+"%":count+" шт.";
   string[] values={(E.Progression().Level)+" • "+E.ActivePoints()+" ОН",bagValue,"$"+perMin+"/хв",E.Progress+"/"+E.Need(),"×"+E.Combo,E.Auto?E.AutoStage+"/8":"вимк.",E.Miss+"/"+E.Pity()};
   float[] progress={HudPresentation.Progress(E.Progression().Current,E.Progression().Required),bag?fullness:-1f,-1f,HudPresentation.Progress(E.Progress,E.Need()),-1f,E.Auto?HudPresentation.Progress(E.AutoStage,8):-1f,HudPresentation.Progress(E.Miss,E.Pity())};
-  if(ReleasePhase.FoundationOnly&&E.CoreBeerActive()){int sec=(int)Math.Ceiling(E.CoreBeerRemaining());names[4]="ПИВО +"+E.CoreBeerActivePower()+"% XP";values[4]="×"+E.Combo+" • "+sec+" с";rows[4]="Пиво +"+E.CoreBeerActivePower()+"% XP • "+sec+" с | ×"+E.Combo;progress[4]=E.CoreBeerRemaining()/E.CoreBeerActiveDuration();}
   int sw=Screen.width,sh=Screen.height;HudArt.TabletHint(sw,sh);int lw=HudLayout.LogicalWidth(sw,sh,E.Scale),lh=HudLayout.LogicalHeight(sw,sh,E.Scale);
   for(int i=0;i<8;i++)if(ReleasePhase.HudVisible(i)&&E.Widgets[i]){
    int w=HudLayout.BarWidth,h=HudLayout.WidgetHeight(i);
