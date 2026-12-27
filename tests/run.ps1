@@ -8,7 +8,11 @@ $bin = Join-Path $PSScriptRoot "bin"
 New-Item -ItemType Directory -Force $bin | Out-Null
 $out = Join-Path $bin "ExpandedTests.dll"
 $rsp = @("-nologo","-target:exe","-langversion:latest","-optimize+","-deterministic","-utf8output","-nowarn:1701,1702,8600,8602,8618","-out:`"$out`"") + $refs + @(
+ ('"' + (Join-Path $repo 'src\UiLocale.cs') + '"'),
+ ('-resource:"' + (Join-Path $repo 'src\ui.locale.txt') + '",ui.locale'),
  "`"$(Join-Path $repo 'src\Empire.cs')`"",
+ ('"' + (Join-Path $repo 'src\BagGear.cs') + '"'),
+ ('"' + (Join-Path $repo 'src\Gloves.cs') + '"'),
  ('"' + (Join-Path $repo 'src\SkillTree.cs') + '"'),
  ('"' + (Join-Path $repo 'src\EmpireSaves.cs') + '"'),
  "`"$(Join-Path $PSScriptRoot 'RunTests.cs')`""
