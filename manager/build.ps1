@@ -1,6 +1,7 @@
 param(
  [string]$Out = "",
  [string]$ModDll = "",
+ [string]$Loader = "",
  [string]$Audit = $env:KOTAMON_AUDIT,
  [switch]$NoOut
 )
@@ -16,6 +17,7 @@ if(!$managerMatch.Success){throw 'ManagerVersion not found'}
 $managerVersion=$managerMatch.Groups['ver'].Value
 if (!$Out) { $Out = Join-Path $root ("KotamonManager-"+$managerVersion+".exe") }
 if (!$ModDll) { $ModDll = Join-Path $root ("KotamonExpanded-"+$version+".dll") }
+if (!$Loader) { $Loader = Join-Path $here "resources\loader.zip" }
 $csc = Join-Path $Audit "roslyn\toolset-4.8.0\tasks\net472\csc.exe"
 if (!(Test-Path $csc)) { throw "csc.exe not found: $csc" }
 if (!(Test-Path $ModDll)) { throw "Mod DLL not found: $ModDll (build src\build.ps1 first)" }
@@ -47,7 +49,9 @@ $rsp = @("-nologo","-target:winexe","-langversion:latest","-optimize+","-determi
  ('"' + (Join-Path $here 'LauncherArt.cs') + '"'),
  "-resource:`"$ModDll`",mod",
  "`"$(Join-Path $here 'Manager.cs')`"",
- ('"' + (Join-Path $here 'UpdateClient.cs') + '"')
+ ('"' + (Join-Path $here 'UpdateClient.cs') + '"'),
+ ('"' + (Join-Path $root 'src\UiLocale.cs') + '"'),
+ ('-resource:"' + (Join-Path $root 'src\ui.locale.txt') + '",ui.locale')
 )
 $rspFile = Join-Path $obj "manager.rsp"
 [IO.File]::WriteAllLines($rspFile, $rsp, [Text.Encoding]::UTF8)
