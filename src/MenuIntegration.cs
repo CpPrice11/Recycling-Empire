@@ -50,9 +50,13 @@ internal static class MenuIntegration {
 
  // Native IL2CPP calls can bypass the managed Refresh detour. Discover the
  // actual visible instance from the scene independently, even without a hook.
+ static readonly Dictionary<TextMeshProUGUI,string> localeLabels=new();
+ static string localeStamp;
  internal static void Tick() {
   if(Time.realtimeSinceStartup<nextScan)return;
   nextScan=Time.realtimeSinceStartup+.4f;
+  if(localeStamp!=UiLocale.Language){localeStamp=UiLocale.Language;foreach(var pair in localeLabels)if(pair.Key)pair.Key.text=UiLocale.Tr(pair.Value);}
+  var dead=new List<TextMeshProUGUI>();foreach(var pair in localeLabels)if(!pair.Key)dead.Add(pair.Key);foreach(var label in dead)localeLabels.Remove(label);
   try{
    if(Game.Player&&Game.Player.gameObject.activeInHierarchy){Release();return;}
    var window=FindVisibleWindow();
@@ -190,7 +194,7 @@ internal static class MenuIntegration {
   var rect=Rect(name,parent,ax,ay,bx,by);
   var label=rect.gameObject.AddComponent<TextMeshProUGUI>();
   if(font)label.font=font;
-  label.text=text;label.color=color;label.raycastTarget=false;
+  label.text=UiLocale.Tr(text);if(!string.IsNullOrEmpty(text))localeLabels[label]=text;label.color=color;label.raycastTarget=false;
   label.alignment=alignment;label.enableAutoSizing=true;
   label.fontSizeMin=Math.Max(8,size*.42f);label.fontSizeMax=size;
   label.enableWordWrapping=false;label.overflowMode=TextOverflowModes.Ellipsis;
@@ -237,7 +241,7 @@ internal static class MenuIntegration {
   targetButton=Control(inside,.279f,.16f,.46f,.36f,font,size*.60f,()=>{if(EmpireMode.Mounted)EmpireMode.SwitchEdition(menuView,ContentMode.BlueEdition);else target=1-target;Paint();},out targetText);
   mergeButton=Control(inside,.469f,.16f,.72f,.36f,font,size*.60f,()=>{merge=!merge;Paint();},out mergeText);
   importButton=Control(inside,.729f,.16f,.988f,.36f,font,size*.65f,()=>{EmpireMode.Import(menuView,source,target,merge);Paint();},out var importText);
-  importText.text="КОПІЮВАТИ";
+  importText.text=UiLocale.Tr("КОПІЮВАТИ");
   sourceLegend=Label("Source legend",inside,.012f,.37f,.27f,.51f,"ЗІ СТАРОГО ЗБЕРЕЖЕННЯ",font,size*.44f,Frame,TextAlignmentOptions.Center);
   targetLegend=Label("Target legend",inside,.279f,.37f,.46f,.51f,"У СЛОТ МОДУ",font,size*.44f,Frame,TextAlignmentOptions.Center);
   collectionLegend=Label("Collection legend",inside,.469f,.37f,.72f,.51f,"ЯКІ КАРТКИ ПЕРЕНЕСТИ",font,size*.44f,Frame,TextAlignmentOptions.Center);
@@ -276,24 +280,24 @@ internal static class MenuIntegration {
   var raw=controlFace.TryCast<RawImage>();
   if(raw){var texture=HudArt.MenuTexture(on?2:1);if(texture)raw.texture=texture;}
   else controlFace.color=on?On:Off;
-  controlTitle.text=mounted?"АКТИВНО • ВИЙТИ":"УВІМКНУТИ";
-  status.text=mounted&&!on?"Помилка шляху • вийдіть із режиму":EmpireMode.Message;
+  controlTitle.text=UiLocale.Tr(mounted?"АКТИВНО • ВИЙТИ":"УВІМКНУТИ");
+  status.text=UiLocale.Tr(mounted&&!on?"Помилка шляху • вийдіть із режиму":EmpireMode.Message);
   if(mounted){
    var mode=menuView&&menuView.Saves?menuView.Saves.Mode:ContentMode.Original;
-   if(sourceText)sourceText.text=mode==ContentMode.Original?"Original ✓":"Original";
-   if(targetText)targetText.text=mode==ContentMode.BlueEdition?"Blue ✓":"Blue";
-   if(sourceLegend)sourceLegend.text="ПОВНЕ ВИДАННЯ";
-   if(targetLegend)targetLegend.text="ПОВНЕ DLC";
-   if(legend)legend.text="Спільні картки й економіка • окремі статуетки, косплеї та історія досягнень";
+   if(sourceText)sourceText.text=UiLocale.Tr(mode==ContentMode.Original?"Original ✓":"Original");
+   if(targetText)targetText.text=UiLocale.Tr(mode==ContentMode.BlueEdition?"Blue ✓":"Blue");
+   if(sourceLegend)sourceLegend.text=UiLocale.Tr("ПОВНЕ ВИДАННЯ");
+   if(targetLegend)targetLegend.text=UiLocale.Tr("ПОВНЕ DLC");
+   if(legend)legend.text=UiLocale.Tr("Спільні картки й економіка • окремі статуетки, косплеї та історія досягнень");
    if(sourceButton)sourceButton.interactable=EmpireMode.CanSwitch(menuView,ContentMode.Original);
    if(targetButton)targetButton.interactable=EmpireMode.CanSwitch(menuView,ContentMode.BlueEdition);
   }else{
-   if(sourceText)sourceText.text=(source<2?"Original ":"Blue ")+(source%2+1);
-   if(targetText)targetText.text="Слот "+(target+1);
-   if(mergeText)mergeText.text=merge?"Original + Blue ✓":"Лише джерело";
-   if(sourceLegend)sourceLegend.text="ЗІ СТАРОГО ЗБЕРЕЖЕННЯ";
-   if(targetLegend)targetLegend.text="У СЛОТ МОДУ";
-   if(legend)legend.text=merge?"Картки з двох видань одного номера слота об'єднуються. Оригінали не змінюються.":"Буде скопійовано тільки вибране збереження. Оригінал не змінюється.";
+   if(sourceText)sourceText.text=UiLocale.Tr((source<2?"Original ":"Blue ")+(source%2+1));
+   if(targetText)targetText.text=UiLocale.Tr("Слот "+(target+1));
+   if(mergeText)mergeText.text=UiLocale.Tr(merge?"Original + Blue ✓":"Лише джерело");
+   if(sourceLegend)sourceLegend.text=UiLocale.Tr("ЗІ СТАРОГО ЗБЕРЕЖЕННЯ");
+   if(targetLegend)targetLegend.text=UiLocale.Tr("У СЛОТ МОДУ");
+   if(legend)legend.text=UiLocale.Tr(merge?"Картки з двох видань одного номера слота об'єднуються. Оригінали не змінюються.":"Буде скопійовано тільки вибране збереження. Оригінал не змінюється.");
    if(sourceButton)sourceButton.interactable=true;
    if(targetButton)targetButton.interactable=true;
   }
