@@ -9,8 +9,8 @@ public static class SkillTree {
  public const int RankCap=10,NodeCount=10,TotalCap=100;
  public static readonly string[] Names={"Місткість мішка","Витривалість","Ритм збору","Майстерність збору","Серійний збір","Вигідна здача","Великі угоди","Знання карток","Досвід торгівлі","Цінні знахідки"};
  public static readonly string[] Short={"Мішок","Витривалість","Ритм збору","Майстерність","Серійний збір","Вигідна здача","Великі угоди","Знання карток","Досвід торгівлі","Цінні знахідки"};
- public static readonly string[] MasteryNames={"Резервний відсік","Другий подих","Підстрахування","Перепочинок","Ідеальна серія","Дрібний опт","Великий чек","Архіваріус","Точний облік","Колекційний джекпот"};
- public static readonly string[] MasteryText={"Ще 5 місць у мішку","За енергії ≤25%:\n−15% решти витрат","Один раз за серію від 10:\n+3 с захисту","Кожен 25-й збір, енергія <50%:\n+3% запасу (до 4 одиниць)","За досягнення 100 у серії: +10 XP","Виплати 50–249 $: ще +5%","Виплати від 1000 $:\n+5%, до 100 $","Кожен 10-й дублікат: +5 XP","Дрібні виплати накопичують\nчастки XP","Нова картка або фольга: +6 XP"};
+ public static readonly string[] MasteryNames={"Резервний відсік","Другий подих","Підстрахування","Досвідчений збирач","Ідеальна серія","Дрібний опт","Великий чек","Архіваріус","Точний облік","Колекційний джекпот"};
+ public static readonly string[] MasteryText={"Ще 5 місць у мішку","За енергії ≤25%:\n−3% решти витрат","Один раз за серію від 10:\n+3 с захисту","Кожен 25-й ручний збір:\n+1 XP (без множника пива)","За досягнення 100 у серії: +10 XP","Виплати 50–249 $: ще +5%","Виплати від 1000 $:\n+5%, до 100 $","Кожен 10-й дублікат: +5 XP","Дрібні виплати накопичують\nчастки XP","Нова картка або фольга: +6 XP"};
  public static readonly string[] Explanations={
   "Збільшує кількість предметів,\nякі можна носити у мішку.",
   "Менше енергії витрачається\nна дії, що її споживають.",
@@ -26,7 +26,7 @@ public static class SkillTree {
   int r=Math.Clamp(rank,0,RankCap);
   return id switch{
    0=>"+"+(2*r)+" місць",
-   1=>"−"+(6*r)+"% енерговитрат",
+   1=>"−"+Empire.SkillNumber(1.5f*r)+"% енерговитрат",
    2=>(5+r)+" с між зборами (без пива)",
    3=>Empire.SkillNumber(1+r*.2f)+" XP / предмет (без пива)",
    4=>Empire.SkillNumber(2+r*.5f)+" XP / 10 предметів",
@@ -48,7 +48,7 @@ public static class SkillTree {
   int r=Math.Clamp(rank,0,RankCap);
   switch(id){
    case 0:return "+"+2*r+" місць у мішку";
-   case 1:return "−"+6*r+"% витрат енергії";
+   case 1:return "−"+Empire.SkillNumber(1.5f*r)+"% витрат енергії";
    case 2:return "+"+r+" с до серії";
    case 3:return "+"+Empire.SkillNumber(r*.2f)+" XP за ручний збір";
    case 4:return "+"+Empire.SkillNumber(r*.5f)+" XP за кожні 10 у серії";
@@ -76,7 +76,7 @@ public sealed partial class Empire {
  double coreBeerDrainFraction;
  public static readonly string[] BeerNames={"Бадьорість","Тривалість","Ритм роботи"};
  public static readonly string[] BeerMasteryNames={"Освіження","Довга зміна","Ритм без зриву"};
- public static readonly string[] BeerMasteryText={"Під дією пива: −10% решти енерговитрат","Перше надходження від 250 $: +5 с, до 45 с","Раз за напій: серія від 10, +4 с захисту"};
+ public static readonly string[] BeerMasteryText={"Під дією пива: −4% решти енерговитрат","Перше надходження від 250 $: +5 с, до 45 с","Раз за напій: серія від 10, +4 с захисту"};
  public static int BeerPrice(int next)=>next>=1&&next<=BeerRankCap?new[]{750,1500,3000,6000,12000}[next-1]:0;
  public static int BeerLevel(int next)=>next>=1&&next<=BeerRankCap?new[]{5,15,30,50,80}[next-1]:int.MaxValue;
  public int BeerRank(int id)=>id>=0&&id<3?BeerRanks[id]:0;
@@ -191,8 +191,8 @@ public sealed partial class Empire {
  public int Milestones()=>Math.Min(30,Progression().Level/10);
  public int MilestoneBag()=> (Milestones()+2)/3;
  public int MilestoneIncome()=>2*((Milestones()+1)/3);
- public int MilestoneEnergy()=>Milestones()/3;
- public string NextMilestone(){int tier=Progression().Level/10+1;if(tier>30)return "+2 додаткові ОН";return tier%3==1?"+1 місце в мішку":tier%3==2?"+2% виручки":"−1% витрат енергії";}
+ public float MilestoneEnergy()=>(Milestones()/3)*.5f;
+ public string NextMilestone(){int tier=Progression().Level/10+1;if(tier>30)return "+2 додаткові ОН";return tier%3==1?"+1 місце в мішку":tier%3==2?"+2% виручки":"−0,5% витрат енергії";}
  public void CoreBegin(int existing){if(Started)return;EnsureTree();Started=true;CoreGain(100+Math.Clamp(existing,0,2400));Note("Майстерню відкрито");}
  public void CoreGain(int n){
   if(n<=0)return;EnsureTree();int old=Progression().Level;
