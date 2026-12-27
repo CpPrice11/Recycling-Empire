@@ -12,14 +12,14 @@ using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 
-// Recycling Empire manager 0.3.34.
+// Recycling Empire manager 0.3.43.
 // Installs, toggles, updates, rolls back, backs up, restores and removes the
 // BepInEx loader and the mod plugin. Builds a local diagnostics report and
 // checks only a configured public GitHub release channel. All destructive actions run only on a closed game.
 internal class Manager : Form {
- internal const string ManagerVersion = "0.3.34";
- internal const string ModVersion = "0.5.26";
- // Hashes of the game build the embedded mod 0.5.26 was compiled for.
+ internal const string ManagerVersion = "0.3.43";
+ internal const string ModVersion = "0.6.8";
+ // Hashes of the game build the embedded mod 0.6.8 was compiled for.
  internal const string GameAsmHash = "3EFDA9253C7C0A7CD746B8514C689F4490732550210B487F373B696BB8B97274";
  internal const string MetaHash = "A506185C0818B509BDB95751B69B46A41B8CB38C8363F229752F398EA7CA68EA";
  // Hook targets the plugin resolves at startup; used as an early warning when
@@ -218,7 +218,7 @@ internal class Manager : Form {
   if(!File.Exists(target)) throw new Exception("Файл плагіна не знайдено. Перевстановіть мод.");
   desired=desired??ModVersion;payload=payload??ResourceBytes("mod");
   string actual=DetectVersion(target);if(UpdateClient.VersionAtLeast(actual,desired)&&actual!=desired)throw new Exception("Встановлений мод новіший. Використайте штатний відкат, якщо потрібно.");
-  if(OlderSkillSchema(desired,10)&&HasSkillProfiles(10))throw new Exception("Несумісний профіль v10.");
+  if(OlderSkillSchema(desired,12)&&HasSkillProfiles(12))throw new Exception("Несумісний профіль v12."); if(OlderSkillSchema(desired,11)&&HasSkillProfiles(11))throw new Exception("Несумісний профіль v11."); if(OlderSkillSchema(desired,10)&&HasSkillProfiles(10))throw new Exception("Несумісний профіль v10.");
   string expected = HashBytes(payload);
   if(Hash(target) == expected) {
    File.WriteAllText(Root(marker), desired);
@@ -246,7 +246,7 @@ internal class Manager : Form {
   }
   return false;
  }
- static bool OlderSkillSchema(string version,int schema=3)=>!Version.TryParse(version,out var v)||v<new Version(0,5,schema>=10?26:schema>=9?23:schema>=8?22:schema>=7?19:schema>=6?18:schema>=5?17:schema>=4?14:13);
+ static bool OlderSkillSchema(string version,int schema=3)=>!Version.TryParse(version,out var v)||v<(schema>=12?new Version(0,6,7):schema>=11?new Version(0,6,0):new Version(0,5,schema>=10?26:schema>=9?23:schema>=8?22:schema>=7?19:schema>=6?18:schema>=5?17:schema>=4?14:13));
  static string RollbackMod() {
   Require();
   bool disabled = !File.Exists(Root(plugin));
@@ -254,7 +254,7 @@ internal class Manager : Form {
   string bak = target + ".bak";
   if(!File.Exists(bak)) throw new Exception("Немає попередньої збірки для відкату (" + Path.GetFileName(bak) + ").");
   string oldVersion=DetectVersion(bak);
-  if((OlderSkillSchema(oldVersion,10)&&HasSkillProfiles(10))||(OlderSkillSchema(oldVersion,9)&&HasSkillProfiles(9))||(OlderSkillSchema(oldVersion,8)&&HasSkillProfiles(8))||(OlderSkillSchema(oldVersion,7)&&HasSkillProfiles(7))||(OlderSkillSchema(oldVersion,6)&&HasSkillProfiles(6))||(OlderSkillSchema(oldVersion,5)&&HasSkillProfiles(5))||(OlderSkillSchema(oldVersion,4)&&HasSkillProfiles(4))||(OlderSkillSchema(oldVersion)&&HasSkillProfiles(3)))throw new Exception("Профіль навичок несумісний зі старою DLL. Спочатку виберіть резервну копію, створену до відповідного оновлення, або не відкочуйте версію.");
+  if((OlderSkillSchema(oldVersion,12)&&HasSkillProfiles(12))||(OlderSkillSchema(oldVersion,11)&&HasSkillProfiles(11))||(OlderSkillSchema(oldVersion,10)&&HasSkillProfiles(10))||(OlderSkillSchema(oldVersion,9)&&HasSkillProfiles(9))||(OlderSkillSchema(oldVersion,8)&&HasSkillProfiles(8))||(OlderSkillSchema(oldVersion,7)&&HasSkillProfiles(7))||(OlderSkillSchema(oldVersion,6)&&HasSkillProfiles(6))||(OlderSkillSchema(oldVersion,5)&&HasSkillProfiles(5))||(OlderSkillSchema(oldVersion,4)&&HasSkillProfiles(4))||(OlderSkillSchema(oldVersion)&&HasSkillProfiles(3)))throw new Exception("Профіль навичок несумісний зі старою DLL. Спочатку виберіть резервну копію, створену до відповідного оновлення, або не відкочуйте версію.");
   string swap = target + ".swap";
   if(File.Exists(swap)) File.Delete(swap);
   // Swap the active plugin and its saved previous build; the backup keeps the
@@ -305,7 +305,7 @@ internal class Manager : Form {
    dialog.Description = "Виберіть папку з датою резервної копії";
    dialog.SelectedPath = Path.Combine(home, "Backups");
    if(dialog.ShowDialog() != DialogResult.OK) return;
-   if(MessageBox.Show("Відновити файли з вибраної копії? Поточні файли буде збережено окремо.", "Відновлення", MessageBoxButtons.YesNo) == DialogResult.Yes) RestoreFrom(dialog.SelectedPath);
+   if(LocalizedDialogs.Show("Відновити файли з вибраної копії? Поточні файли буде збережено окремо.", "Відновлення", MessageBoxButtons.YesNo) == DialogResult.Yes) RestoreFrom(dialog.SelectedPath);
   }
  }
 
@@ -420,16 +420,16 @@ internal class Manager : Form {
   checking=true;if(updateButton!=null)updateButton.Enabled=false;
   try{
    var repo=ReleaseChannel();
-   if(repo==""){updateStatus.Text="Канал GitHub не налаштовано.";return;}
-   updateStatus.Text="Перевіряємо версії GitHub…";
+   if(repo==""){updateStatus.Text=UiLocale.Tr("Канал GitHub не налаштовано.");return;}
+   updateStatus.Text=UiLocale.Tr("Перевіряємо версії GitHub…");
    var channel=await Task.Run(()=>UpdateClient.CheckChannel(repo));
    if(IsDisposed)return;
    string file=string.IsNullOrEmpty(game)?null:InstalledFile();
    string installed=file==null?ModVersion:DetectVersion(file);
    bool managerNew=UpdateClient.IsNewer(channel.Manager,ManagerVersion);
    bool modNew=UpdateClient.IsNewer(channel.Mod,installed)||installed=="?";
-   updateStatus.Text="Лаунчер "+channel.Manager.Version+" • мод "+channel.Mod.Version+(managerNew||modNew?" • є оновлення":" • актуально");
-   if(managerNew&&MessageBox.Show(this,"Лаунчер "+ManagerVersion+" → "+channel.Manager.Version+". Завантажити та запустити нову версію? Мод і сейви не зміняться.","Оновлення лаунчера",MessageBoxButtons.YesNo,MessageBoxIcon.Information)==DialogResult.Yes){
+   updateStatus.Text=UiLocale.Tr("Лаунчер "+channel.Manager.Version+" • мод "+channel.Mod.Version+(managerNew||modNew?" • є оновлення":" • актуально"));
+   if(managerNew&&LocalizedDialogs.Show(this,"Лаунчер "+ManagerVersion+" → "+channel.Manager.Version+". Завантажити та запустити нову версію? Мод і сейви не зміняться.","Оновлення лаунчера",MessageBoxButtons.YesNo,MessageBoxIcon.Information)==DialogResult.Yes){
     string path=await Task.Run(()=>UpdateClient.Download(repo,channel.Manager,Path.Combine(home,"Updates")));
     if(IsDisposed)return;
     if(!UpdateClient.ValidFile(path,channel.Manager))throw new IOException("Файл лаунчера змінився.");
@@ -438,36 +438,36 @@ internal class Manager : Form {
     Close();return;
    }
    if(!modNew)return;
-   if(string.IsNullOrEmpty(game)||!File.Exists(Root(marker))||file==null){updateStatus.Text="Мод "+channel.Mod.Version+" доступний після встановлення.";return;}
-   if(Process.GetProcessesByName("Kotamon").Length>0){updateStatus.Text="Мод "+channel.Mod.Version+" доступний • закрийте гру.";return;}
-   if(MessageBox.Show(this,"Мод "+installed+" → "+channel.Mod.Version+". Завантажити тільки DLL і оновити з резервною копією? Лаунчер не зміниться.","Оновлення моду",MessageBoxButtons.YesNo,MessageBoxIcon.Information)!=DialogResult.Yes)return;
+   if(string.IsNullOrEmpty(game)||!File.Exists(Root(marker))||file==null){updateStatus.Text=UiLocale.Tr("Мод "+channel.Mod.Version+" доступний після встановлення.");return;}
+   if(Process.GetProcessesByName("Kotamon").Length>0){updateStatus.Text=UiLocale.Tr("Мод "+channel.Mod.Version+" доступний • закрийте гру.");return;}
+   if(LocalizedDialogs.Show(this,"Мод "+installed+" → "+channel.Mod.Version+". Завантажити тільки DLL і оновити з резервною копією? Лаунчер не зміниться.","Оновлення моду",MessageBoxButtons.YesNo,MessageBoxIcon.Information)!=DialogResult.Yes)return;
    Check();
    string downloaded=await Task.Run(()=>UpdateClient.Download(repo,channel.Mod,Path.Combine(home,"Updates")));
    if(IsDisposed)return;
    if(Process.GetProcessesByName("Kotamon").Length>0)throw new IOException("Закрийте гру перед оновленням.");
    if(!UpdateClient.ValidFile(downloaded,channel.Mod)||DetectVersion(downloaded)!=channel.Mod.Version.ToString())throw new IOException("Версія або SHA-256 DLL не збіглася.");
    string result=UpdateMod(File.ReadAllBytes(downloaded),channel.Mod.Version.ToString());
-   UpdateStatus();updateStatus.Text="Мод "+channel.Mod.Version+" оновлено, лаунчер "+ManagerVersion;
-   MessageBox.Show(this,result,"Оновлення моду");
-  }catch(Exception ex){if(!IsDisposed){updateStatus.Text="Не вдалося перевірити або завантажити оновлення.";if(manual)MessageBox.Show(this,ex.Message,"Оновлення GitHub");}}
+   UpdateStatus();updateStatus.Text=UiLocale.Tr("Мод "+channel.Mod.Version+" оновлено, лаунчер "+ManagerVersion);
+   LocalizedDialogs.Show(this,result,"Оновлення моду");
+  }catch(Exception ex){if(!IsDisposed){updateStatus.Text=UiLocale.Tr("Не вдалося перевірити або завантажити оновлення.");if(manual)LocalizedDialogs.Show(this,ex.Message,"Оновлення GitHub");}}
   finally{checking=false;if(!IsDisposed&&updateButton!=null)updateButton.Enabled=true;}
  }
 
  // ---- UI ----
  void UpdateStatus() {
-  version.Text="Менеджер "+ManagerVersion+"  •  вбудований мод "+ModVersion;
+  version.Text=UiLocale.Tr("Менеджер "+ManagerVersion+"  •  вбудований мод "+ModVersion);
   bool selected=!string.IsNullOrEmpty(game);
   bool installed=selected&&File.Exists(Root(marker)), enabled=installed&&File.Exists(Root(plugin));
   string file=selected?InstalledFile():null;
   bool upToDate=file!=null&&(Hash(file)==ResourceHash("mod")||UpdateClient.VersionAtLeast(DetectVersion(file),ModVersion)&&DetectVersion(file)!=ModVersion);
-  status.Text=!selected?"Папку гри не вибрано":!installed?"Мод не встановлено":file==null?"Плагін не знайдено":(enabled?"Увімкнено":"Вимкнено")+" • "+DetectVersion(file)+(upToDate?" • не старіший за вбудований":" • доступне вбудоване оновлення");
+  status.Text=UiLocale.Tr(!selected?"Папку гри не вибрано":!installed?"Мод не встановлено":file==null?"Плагін не знайдено":(enabled?"Увімкнено":"Вимкнено")+" • "+DetectVersion(file)+(upToDate?" • не старіший за вбудований":" • доступне вбудоване оновлення"));
   status.ForeColor=StatusColor(enabled);
-  pathLabel.Text=selected?game:"Виберіть папку з Kotamon.exe";
+  pathLabel.Text=selected?game:UiLocale.Tr("Виберіть папку з Kotamon.exe");
   paths.SetToolTip(pathLabel,selected?game:"Шлях до гри");
   installButton.Enabled=selected&&!installed;
   updateModButton.Enabled=selected&&installed&&!upToDate;
   toggleButton.Enabled=selected&&file!=null;
-  toggleButton.Text=enabled?"Вимкнути мод":"Увімкнути мод";toggleButton.AccessibleName=toggleButton.Text;
+  toggleButton.Text=UiLocale.Tr(enabled?"Вимкнути мод":"Увімкнути мод");toggleButton.AccessibleName=toggleButton.Text;
  }
  ComicPanel Section(int x,int y,int w,int h,string title,Color fill){
   var p=new ComicPanel(fill){Location=new Point(x,y),Size=new Size(w,h)};
@@ -482,12 +482,12 @@ internal class Manager : Form {
     if(needGame&&string.IsNullOrEmpty(game))throw new Exception("Виберіть папку Kotamon.");
     if(requireClosed&&Process.GetProcessesByName("Kotamon").Length>0)throw new Exception("Закрийте гру.");
     action();UpdateStatus();
-   }catch(Exception ex){try{UpdateStatus();}catch{}MessageBox.Show(this,ex.Message,"Recycling Empire "+ManagerVersion);}
+   }catch(Exception ex){try{UpdateStatus();}catch{}LocalizedDialogs.Show(this,ex.Message,"Recycling Empire "+ManagerVersion);}
   };
   parent.Controls.Add(button);actionButtons.Add(button);return button;
  }
  Manager(bool preview=false) {
-  Text="Recycling Empire • Менеджер "+ManagerVersion;AutoScaleMode=AutoScaleMode.Dpi;
+  Text=UiLocale.Tr("Recycling Empire • Менеджер "+ManagerVersion);AutoScaleMode=AutoScaleMode.Dpi;
   AutoScaleDimensions=new SizeF(96,96);ClientSize=new Size(760,644);
   Font=new Font("Segoe UI",10f);BackColor=LauncherTheme.Background;
   StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
@@ -502,39 +502,49 @@ internal class Manager : Form {
     header.Controls.Add(new PictureBox{Image=new Bitmap(source),Location=new Point(14,9),Size=new Size(62,62),SizeMode=PictureBoxSizeMode.Zoom,BackColor=Color.Transparent});
    }
   }
-  header.Controls.Add(LauncherTheme.TextAt("Recycling Empire",88,7,615,36,22f,true));
-  version=LauncherTheme.TextAt("",90,46,615,24,10f);
+  header.Controls.Add(LauncherTheme.TextAt("Recycling Empire",88,7,455,36,22f,true));
+  version=LauncherTheme.TextAt("",90,46,455,24,10f);
   header.Controls.Add(version);
+  var localeBox=new ComboBox{Location=new Point(548,25),Size=new Size(170,32),DropDownStyle=ComboBoxStyle.DropDownList,Font=new Font("Segoe UI",10f)};
+  var localeCodes=new[]{"auto","uk","ru","en"};
+  localeBox.Items.AddRange(new object[]{UiLocale.Tr("Автоматично (система)"),"Українська","Русский","English"});
+  localeBox.SelectedIndex=Array.IndexOf(localeCodes,preview?"auto":LanguageChoice());
+  localeBox.AccessibleName=UiLocale.Tr("Мова лаунчера");
+  if(!preview)localeBox.SelectedIndexChanged+=delegate{
+   try{Directory.CreateDirectory(home);File.WriteAllText(LanguageFile,localeCodes[localeBox.SelectedIndex]);Application.Restart();}
+   catch(Exception ex){LocalizedDialogs.Show(this,ex.Message);}
+  };
+  header.Controls.Add(localeBox);
 
   var start=Section(14,102,732,119,"",paper);
   start.Controls.Add(LauncherTheme.TextAt("СТАН МОДУ",14,6,420,21,10f,true));
   status=LauncherTheme.TextAt("",14,28,425,28,12f,true);start.Controls.Add(status);
   pathLabel=LauncherTheme.TextAt("",14,57,425,20,9.2f);start.Controls.Add(pathLabel);
   launchButton=Add(start,"Запустити гру\nу Steam",451,14,266,88,delegate{
-   if(Process.GetProcessesByName("Kotamon").Length>0){MessageBox.Show(this,"Гра вже запущена.");return;}
+   if(Process.GetProcessesByName("Kotamon").Length>0){LocalizedDialogs.Show(this,"Гра вже запущена.");return;}
    Process.Start(new ProcessStartInfo(SteamLaunch){UseShellExecute=true});
   },green,false,false,16f);
   Add(start,"Вибрати папку гри",13,80,210,31,delegate{
    using(var dialog=new FolderBrowserDialog()){
-    dialog.Description="Виберіть папку з Kotamon.exe";
+    dialog.Description=UiLocale.Tr("Виберіть папку з Kotamon.exe");
     if(dialog.ShowDialog()==DialogResult.OK&&File.Exists(Path.Combine(dialog.SelectedPath,"Kotamon.exe")))game=dialog.SelectedPath;
    }
   },blue,false,false,9.4f);
 
   var mods=Section(14,231,358,156,"КЕРУВАННЯ МОДОМ",paper);
-  installButton=Add(mods,"Встановити з резервною копією",12,34,334,36,delegate{Install();MessageBox.Show(this,"Мод "+ModVersion+" встановлено. Запустіть гру через Steam.");},green);
-  updateModButton=Add(mods,"Оновити мод до "+ModVersion,12,73,334,36,delegate{MessageBox.Show(this,UpdateMod(),"Оновлення моду");},blue);
+  installButton=Add(mods,"Встановити з резервною копією",12,34,334,36,delegate{Install();LocalizedDialogs.Show(this,"Мод "+ModVersion+" встановлено. Запустіть гру через Steam.");},green);
+  updateModButton=Add(mods,"Оновити мод до "+ModVersion,12,73,334,36,delegate{LocalizedDialogs.Show(this,UpdateMod(),"Оновлення моду");},blue);
   toggleButton=Add(mods,"Увімкнути / вимкнути",12,112,334,36,Toggle,blue);
 
   var backups=Section(388,231,358,156,"РЕЗЕРВНІ КОПІЇ",paper);
-  Add(backups,"Створити резервну копію",12,34,334,36,delegate{MessageBox.Show(this,"Збережено: "+Backup(),"Резервна копія");},blue);
+  Add(backups,"Створити резервну копію",12,34,334,36,delegate{LocalizedDialogs.Show(this,"Збережено: "+Backup(),"Резервна копія");},blue);
   Add(backups,"Відновити файли",12,73,334,36,Restore,blue);
   Add(backups,"Папка резервних копій",12,112,334,36,delegate{
    string dir=Path.Combine(home,"Backups");Directory.CreateDirectory(dir);Process.Start("explorer.exe","\""+dir+"\"");
   },blue,false,false);
 
   var checks=Section(14,397,358,161,"СУМІСНІСТЬ ТА ОНОВЛЕННЯ",paper);
-  Add(checks,"Сумісність",12,34,161,36,delegate{MessageBox.Show(this,CompatibilityReport(),"Сумісність");},blue,true,false);
+  Add(checks,"Сумісність",12,34,161,36,delegate{LocalizedDialogs.Show(this,CompatibilityReport(),"Сумісність");},blue,true,false);
   Add(checks,"Діагностика",181,34,165,36,DiagnosticsDialog,blue,true,false);
   updateButton=new ComicButton("Перевірити оновлення GitHub",blue){Location=new Point(12,73),Size=new Size(334,36)};
   updateButton.Click+=async delegate{await CheckRelease(true);};checks.Controls.Add(updateButton);
@@ -543,10 +553,10 @@ internal class Manager : Form {
 
   var service=Section(388,397,358,161,"ОБСЛУГОВУВАННЯ",paper);
   Add(service,"Відкотити версію моду",12,34,334,36,delegate{
-   if(MessageBox.Show(this,"Повернути попередню збірку плагіна? Поточну буде збережено для повторного оновлення.","Відкат",MessageBoxButtons.YesNo)==DialogResult.Yes)MessageBox.Show(this,RollbackMod(),"Відкат");
+   if(LocalizedDialogs.Show(this,"Повернути попередню збірку плагіна? Поточну буде збережено для повторного оновлення.","Відкат",MessageBoxButtons.YesNo)==DialogResult.Yes)LocalizedDialogs.Show(this,RollbackMod(),"Відкат");
   },LauncherTheme.Warning);
   Add(service,"Видалити з архівуванням",12,73,334,36,delegate{
-   if(MessageBox.Show(this,"Видалити завантажувач і плагін? Профілі моду та збереження залишаться в архіві.","Видалення",MessageBoxButtons.YesNo)==DialogResult.Yes){Uninstall();MessageBox.Show(this,"Мод видалено. Архів міститься в папці гри (Expanded-removed-…).");}
+   if(LocalizedDialogs.Show(this,"Видалити завантажувач і плагін? Профілі моду та збереження залишаться в архіві.","Видалення",MessageBoxButtons.YesNo)==DialogResult.Yes){Uninstall();LocalizedDialogs.Show(this,"Мод видалено. Архів міститься в папці гри (Expanded-removed-…).");}
   },LauncherTheme.Coral);
   service.Controls.Add(LauncherTheme.TextAt("Профілі та збереження залишаються в архіві.",14,114,330,34,9.2f));
 
@@ -634,7 +644,7 @@ internal class Manager : Form {
    invalidChannel=false;try{UpdateClient.ParseChannel(channels.Replace("KotamonExpanded-0.5.27.dll","../bad.dll"));}catch(InvalidDataException){invalidChannel=true;}
    Expect(invalidChannel,"unsafe DLL filename rejected",log);
    Expect(UpdateClient.VersionAtLeast("0.5.27","0.5.26")&&!UpdateClient.VersionAtLeast("0.5.25","0.5.26"),"do not overwrite newer installed mod",log);
-   Expect(UpdateClient.IsNewer(candidate,ModVersion),"new release detected",log);
+   Expect(UpdateClient.IsNewer(candidate,"0.5.26"),"new release detected",log);
    Expect(!UpdateClient.IsNewer(candidate,"0.5.27")&&!UpdateClient.IsNewer(candidate,"0.5.28"),"older/current release rejected",log);
    Expect(UpdateClient.Endpoint("owner/repo",candidate.Asset,"v"+candidate.Version)=="https://github.com/owner/repo/releases/download/v0.5.27/KotamonManager-0.5.27.exe","GitHub release URL",log);
    bool badUpdate=false;try{UpdateClient.Parse(manifest.Replace(candidate.Asset,"../bad.exe"));}catch(InvalidDataException){badUpdate=true;}
@@ -653,7 +663,7 @@ internal class Manager : Form {
    Expect(OlderSkillSchema("0.5.13",4)&&!OlderSkillSchema("0.5.14",4)&&OlderSkillSchema("unknown",4),"v4 skill schema downgrade threshold",log);
     Expect(OlderSkillSchema("0.5.16",5)&&!OlderSkillSchema("0.5.17",5)&&OlderSkillSchema("unknown",5),"v5 tree schema downgrade threshold",log);
     Expect(OlderSkillSchema("0.5.17",6)&&!OlderSkillSchema("0.5.18",6)&&OlderSkillSchema("unknown",6),"v6 beer schema downgrade threshold",log);
-    Expect(OlderSkillSchema("0.5.25",10)&&!OlderSkillSchema("0.5.26",10)&&OlderSkillSchema("unknown",10),"v10 balance schema guard",log);
+    Expect(OlderSkillSchema("0.6.6",12)&&!OlderSkillSchema("0.6.8",12)&&OlderSkillSchema("unknown",12),"v12 glove schema guard",log); Expect(OlderSkillSchema("0.5.26",11)&&!OlderSkillSchema("0.6.0",11)&&OlderSkillSchema("unknown",11),"v11 gear schema guard",log); Expect(OlderSkillSchema("0.5.25",10)&&!OlderSkillSchema("0.5.26",10)&&OlderSkillSchema("unknown",10),"v10 balance schema guard",log);
             Expect(OlderSkillSchema("0.5.22",9)&&!OlderSkillSchema("0.5.23",9)&&OlderSkillSchema("unknown",9),"v9 reset schema guard",log);
     Expect(OlderSkillSchema("0.5.21",8)&&!OlderSkillSchema("0.5.22",8)&&OlderSkillSchema("unknown",8),"v8 beer reserve schema guard",log);
     Expect(OlderSkillSchema("0.5.18",7)&&!OlderSkillSchema("0.5.19",7)&&OlderSkillSchema("unknown",7),"v7 mastery schema downgrade threshold",log);
@@ -702,6 +712,8 @@ internal class Manager : Form {
      File.WriteAllText(fixtureProfile,"{\"Version\":8,\"BeerChargeMilli\":0}");Expect(HasSkillProfiles(8),"detect v8 reserve profile",log);blockedSchema=false;try{RollbackMod();}catch(Exception){blockedSchema=true;}Expect(blockedSchema&&Hash(Root(plugin))==ResourceHash("mod"),"rollback blocks incompatible v8 profile",log);
      File.WriteAllText(fixtureProfile,"{\"Version\":9,\"TreeResetCount\":1}");Expect(HasSkillProfiles(9),"detect v9 reset profile",log);blockedSchema=false;try{RollbackMod();}catch(Exception){blockedSchema=true;}Expect(blockedSchema&&Hash(Root(plugin))==ResourceHash("mod"),"rollback blocks incompatible v9 profile",log);
         File.WriteAllText(fixtureProfile,"{\"Version\":10,\"PointExchanges\":1}");Expect(HasSkillProfiles(10),"detect v10 balance profile",log);blockedSchema=false;try{RollbackMod();}catch(Exception){blockedSchema=true;}Expect(blockedSchema&&Hash(Root(plugin))==ResourceHash("mod"),"rollback blocks incompatible v10 profile",log);
+   File.WriteAllText(fixtureProfile,"{\"Version\":2,\"Points\":2443}");
+   File.WriteAllText(fixtureProfile,"{\"Version\":11,\"BagGearLevel\":20}");Expect(HasSkillProfiles(11),"detect v11 gear profile",log);blockedSchema=false;try{RollbackMod();}catch(Exception){blockedSchema=true;}Expect(blockedSchema&&Hash(Root(plugin))==ResourceHash("mod"),"rollback blocks incompatible v11 gear profile",log);
    File.WriteAllText(fixtureProfile,"{\"Version\":2,\"Points\":2443}");
    string rb = RollbackMod();
    Expect(File.ReadAllText(Root(plugin)) == "old build 0.3.4" && Hash(Root(plugin + ".bak")) == ResourceHash("mod"), "відкат плагіна", log);
@@ -778,11 +790,15 @@ internal class Manager : Form {
   return code;
  }
 
+ static string LanguageFile=>Path.Combine(home,"launcher-language.txt");
+ static string LanguageChoice(){try{var value=File.ReadAllText(LanguageFile).Trim();if(value=="uk"||value=="ru"||value=="en")return value;}catch{}return "auto";}
+ static string EffectiveLanguage(string choice)=>choice=="auto"?UiLocale.Resolve(System.Globalization.CultureInfo.CurrentUICulture.Name):choice;
  [STAThread]
  static int Main(string[] args) {
   game = FindGame();
   bool verify = args.Length == 1 && args[0] == "--verify";
   
+  UiLocale.Set(verify?"uk":EffectiveLanguage(LanguageChoice()));
   Application.EnableVisualStyles();
   Application.SetCompatibleTextRenderingDefault(false); if(verify) return Verify(game);
   Application.Run(new Manager());
@@ -792,15 +808,15 @@ internal class Manager : Form {
 
 internal sealed class ReportForm : Form {
  internal ReportForm(string title, string body, string note) {
-  Text = title; StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(840, 620); BackColor=LauncherTheme.Blue; MinimumSize = new Size(680, 440);
+  Text = UiLocale.Tr(title); StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(840, 620); BackColor=LauncherTheme.Blue; MinimumSize = new Size(680, 440);
   Font = new Font("Segoe UI", 9.5f);
   var box = new TextBox {
    Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both, WordWrap = false, Font = new Font("Consolas", 9.5f),
    BackColor = LauncherTheme.Paper, ForeColor = LauncherTheme.Ink,
    Location = new Point(12, 12), Size = new Size(816, 536), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
-   Text = body.Replace("\r\n", "\n").Replace("\n", "\r\n")
+   Text = UiLocale.Tr(body).Replace("\r\n", "\n").Replace("\n", "\r\n")
   };
-  var noteLabel = new Label { Text = note, AutoEllipsis = true, Left = 12, Top = 566, Width = 540, Height = 22, Anchor = AnchorStyles.Bottom | AnchorStyles.Left, ForeColor = Color.FromArgb(70, 90, 100) };
+  var noteLabel = new Label { Text = UiLocale.Tr(note), AutoEllipsis = true, Left = 12, Top = 566, Width = 540, Height = 22, Anchor = AnchorStyles.Bottom | AnchorStyles.Left, ForeColor = Color.FromArgb(70, 90, 100) };
   var copy = new ComicButton("Копіювати",LauncherTheme.Blue) { Left = 604, Top = 558, Width = 110, Height = 32, Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
   var close = new ComicButton("Закрити",LauncherTheme.Green) { Left = 722, Top = 558, Width = 106, Height = 32, Anchor = AnchorStyles.Bottom | AnchorStyles.Right, DialogResult = DialogResult.OK };
   copy.Click += delegate { try { Clipboard.SetText(body); } catch { } };
