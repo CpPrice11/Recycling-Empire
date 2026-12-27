@@ -76,7 +76,7 @@ internal static class AlbumArtwork {
  static bool Button(Rect rect,string caption,bool active,bool enabled){
   Fill(rect,active?Active:Inactive);
   bool previous=GUI.enabled;GUI.enabled=previous&&enabled;
-  bool pressed=GUI.Button(rect,new GUIContent(caption),option);
+  bool pressed=GUI.Button(rect,new GUIContent(UiLocale.Tr(caption)),option);
   GUI.enabled=previous;return pressed;
  }
  // The same location on the collection page and its detail panel. A full
@@ -97,7 +97,7 @@ internal static class AlbumArtwork {
   title.fontSize=(int)font;option.fontSize=(int)font;small.fontSize=(int)Math.Max(10,font*.72f);
   bool art=Game.E.IllustratedHud&&HudArt.Ready();
   if(art)HudArt.AlbumPanel(new Rect(x,y,w,h));else{Fill(new Rect(x,y,w,h),Frame);Fill(new Rect(x+2,y+2,w-4,h-4),Dark);}
-  if(art)HudArt.AlbumText(new Rect(x+w*.04f,y+h*.07f,w*.39f,h*.42f),"ВИДАННЯ DLC",true);else GUI.Label(new Rect(x+w*.025f,y+h*.07f,w*.42f,h*.42f),"ВИДАННЯ DLC",title);
+  if(art)HudArt.AlbumText(new Rect(x+w*.04f,y+h*.07f,w*.39f,h*.42f),"ВИДАННЯ DLC",true);else GUI.Label(new Rect(x+w*.025f,y+h*.07f,w*.42f,h*.42f),UiLocale.Tr("ВИДАННЯ DLC"),title);
   var shown=Game.Saves.Mode;var pending=QuickEditionSwitch.Target;
   bool ready=Ready(book)&&!Tablet.Open&&!QuickEditionSwitch.Busy;
   bool Choice(Rect r,string caption,bool chosen,bool available)=>art?HudArt.AlbumButton(r,caption,chosen,available):Button(r,caption,chosen,available);
@@ -109,7 +109,7 @@ internal static class AlbumArtwork {
   string note=pending.HasValue?"Збереження та автоматичне завантаження того самого слота."
    :Allowed(ContentMode.BlueEdition)?"Повне DLC • автоматичне перезавантаження цього слота"
    :"Blue: активуй DLC у головному меню";
-  if(art)HudArt.AlbumText(new Rect(x+w*.04f,y+h*.56f,w*.92f,h*.34f),note,false);else GUI.Label(new Rect(x+w*.025f,y+h*.56f,w*.95f,h*.4f),note,small);
+  if(art)HudArt.AlbumText(new Rect(x+w*.04f,y+h*.56f,w*.92f,h*.34f),note,false);else GUI.Label(new Rect(x+w*.025f,y+h*.56f,w*.95f,h*.4f),UiLocale.Tr(note),small);
   return true;
  }
 }
