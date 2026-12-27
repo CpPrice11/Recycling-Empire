@@ -24,7 +24,7 @@ internal static class LauncherTheme {
   using(var p=new Pen(Color.FromArgb(240,255,255,255),1))g.DrawLine(p,r.Left+cut+3,r.Top+3,r.Right-cut-2,r.Top+3);
  }
  internal static Label TextAt(string text,int x,int y,int w,int h,float size=10f,bool bold=false){
-  return new Label{Text=text,Location=new Point(x,y),Size=new Size(w,h),Font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular),ForeColor=Ink,BackColor=Color.Transparent,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true};
+  return new Label{Text=UiLocale.Tr(text),Location=new Point(x,y),Size=new Size(w,h),Font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular),ForeColor=Ink,BackColor=Color.Transparent,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true};
  }
 }
 internal sealed class ComicPanel:Panel{
@@ -38,7 +38,7 @@ internal sealed class ComicPanel:Panel{
 internal sealed class ComicButton:Button{
  readonly Color fill;bool hover,pressed;
  internal ComicButton(string text,Color fill,float size=10f){
-  this.fill=fill;Text=text;AccessibleName=text.Replace("\n"," ");Font=new Font("Segoe UI",size,FontStyle.Bold);ForeColor=LauncherTheme.Ink;BackColor=fill;
+  this.fill=fill;Text=UiLocale.Tr(text);AccessibleName=Text.Replace("\n"," ");Font=new Font("Segoe UI",size,FontStyle.Bold);ForeColor=LauncherTheme.Ink;BackColor=fill;
   FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;UseVisualStyleBackColor=false;Cursor=Cursors.Hand;DoubleBuffered=true;
  }
  protected override void OnMouseEnter(EventArgs e){base.OnMouseEnter(e);hover=true;Invalidate();}
@@ -57,4 +57,11 @@ internal sealed class ComicButton:Button{
   TextRenderer.DrawText(e.Graphics,Text,Font,text,Enabled?LauncherTheme.Ink:Color.FromArgb(100,110,115),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.WordBreak|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
   if(Focused&&ShowFocusCues){r.Inflate(-5,-5);ControlPaint.DrawFocusRectangle(e.Graphics,r);}
  }
+}
+internal static class LocalizedDialogs{
+ internal static DialogResult Show(string text,string caption,MessageBoxButtons buttons)=>MessageBox.Show(UiLocale.Tr(text),UiLocale.Tr(caption),buttons);
+ internal static DialogResult Show(IWin32Window owner,string text)=>MessageBox.Show(owner,UiLocale.Tr(text));
+ internal static DialogResult Show(IWin32Window owner,string text,string caption)=>MessageBox.Show(owner,UiLocale.Tr(text),UiLocale.Tr(caption));
+ internal static DialogResult Show(IWin32Window owner,string text,string caption,MessageBoxButtons buttons)=>MessageBox.Show(owner,UiLocale.Tr(text),UiLocale.Tr(caption),buttons);
+ internal static DialogResult Show(IWin32Window owner,string text,string caption,MessageBoxButtons buttons,MessageBoxIcon icon)=>MessageBox.Show(owner,UiLocale.Tr(text),UiLocale.Tr(caption),buttons,icon);
 }
