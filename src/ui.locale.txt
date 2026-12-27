@@ -1,0 +1,331 @@
+Менеджер|Менеджер|Launcher
+вбудований мод|встроенный мод|bundled mod
+Стан моду|Состояние мода|Mod status
+Керування модом|Управление модом|Mod management
+Резервні копії|Резервные копии|Backups
+Сумісність та оновлення|Совместимость и обновления|Compatibility & updates
+Обслуговування|Обслуживание|Maintenance
+Запустити гру|Запустить игру|Launch game
+у Steam|в Steam|on Steam
+Вибрати папку гри|Выбрать папку игры|Select game folder
+Виберіть папку з Kotamon.exe|Выберите папку с Kotamon.exe|Select the folder containing Kotamon.exe
+Шлях до гри|Путь к игре|Game path
+Встановити з резервною копією|Установить с резервной копией|Install with backup
+Оновити мод до|Обновить мод до|Update mod to
+Увімкнути / вимкнути|Включить / выключить|Enable / disable
+Увімкнути мод|Включить мод|Enable mod
+Вимкнути мод|Выключить мод|Disable mod
+Створити резервну копію|Создать резервную копию|Create backup
+Відновити файли|Восстановить файлы|Restore files
+Папка резервних копій|Папка резервных копий|Backup folder
+Сумісність|Совместимость|Compatibility
+Діагностика|Диагностика|Diagnostics
+Перевірити оновлення GitHub|Проверить обновления GitHub|Check GitHub updates
+Канал GitHub|Канал GitHub|GitHub channel
+Канал GitHub не налаштовано.|Канал GitHub не настроен.|GitHub channel is not configured.
+Перевіряємо версії GitHub…|Проверяем версии GitHub…|Checking GitHub versions…
+Відкотити версію моду|Откатить версию мода|Roll back mod
+Видалити з архівуванням|Удалить с архивированием|Uninstall and archive
+Профілі та збереження залишаються в архіві.|Профили и сохранения остаются в архиве.|Profiles and saves remain archived.
+Перед оновленням, встановленням чи відкатом закрийте гру й дочекайтеся синхронізації Steam.|Перед обновлением, установкой или откатом закройте игру и дождитесь синхронизации Steam.|Close the game and wait for Steam sync before installing, updating or rolling back.
+T — планшет у грі. Steam-досягнення штатні. Діагностика лише локальна.|T — планшет в игре. Достижения Steam штатные. Диагностика только локальная.|T opens the in-game tablet. Native Steam achievements. Local diagnostics only.
+Папку гри не вибрано|Папка игры не выбрана|Game folder not selected
+Мод не встановлено|Мод не установлен|Mod not installed
+Плагін не знайдено|Плагин не найден|Plugin not found
+не старіший за вбудований|не старее встроенного|at least bundled version
+доступне вбудоване оновлення|доступно встроенное обновление|bundled update available
+Гра вже запущена.|Игра уже запущена.|Game is already running.
+Відновити файли з вибраної копії? Поточні файли буде збережено окремо.|Восстановить файлы из выбранной копии? Текущие файлы будут сохранены отдельно.|Restore files from the selected backup? Current files will be saved separately.
+Відновлення|Восстановление|Restore
+Завантажити та запустити нову версію? Мод і сейви не зміняться.|Скачать и запустить новую версию? Мод и сохранения не изменятся.|Download and launch the new version? Mod and saves will not change.
+Оновлення лаунчера|Обновление лаунчера|Launcher update
+Завантажити тільки DLL і оновити з резервною копією? Лаунчер не зміниться.|Скачать только DLL и обновить с резервной копией? Лаунчер не изменится.|Download only the DLL and update with backup? Launcher stays unchanged.
+Оновлення моду|Обновление мода|Mod update
+доступний після встановлення.|доступен после установки.|available after installation.
+доступний • закрийте гру.|доступен • закройте игру.|available • close the game.
+Не вдалося перевірити або завантажити оновлення.|Не удалось проверить или загрузить обновление.|Could not check or download updates.
+Оновлення GitHub|Обновления GitHub|GitHub updates
+є оновлення|есть обновление|update available
+актуально|актуально|up to date
+встановлено. Запустіть гру через Steam.|установлен. Запустите игру через Steam.|installed. Launch the game through Steam.
+Повернути попередню збірку плагіна? Поточну буде збережено для повторного оновлення.|Вернуть предыдущую сборку плагина? Текущая будет сохранена для повторного обновления.|Restore the previous plugin build? Current build will be saved for future updates.
+Відкат|Откат|Rollback
+Видалити завантажувач і плагін? Профілі моду та збереження залишаться в архіві.|Удалить загрузчик и плагин? Профили мода и сохранения останутся в архиве.|Remove loader and plugin? Mod profiles and saves remain archived.
+Видалення|Удаление|Uninstall
+Мод видалено. Архів міститься в папці гри (Expanded-removed-…).|Мод удалён. Архив находится в папке игры (Expanded-removed-…).|Mod removed. Archive is in the game folder (Expanded-removed-…).
+Копіювати|Копировать|Copy
+Закрити|Закрыть|Close
+Огляд|Обзор|Overview
+Навички|Навыки|Skills
+Поліпшення|Улучшения|Upgrades
+Спорядження|Снаряжение|Equipment
+Довідник|Справочник|Handbook
+Автоматика|Автоматика|Automation
+Склад|Склад|Warehouse
+Фабрика|Фабрика|Factory
+Альбом|Альбом|Album
+Завдання|Задания|Tasks
+Технології|Технологии|Technology
+Торгівля|Торговля|Trade
+Мапа|Карта|Map
+Досягнення|Достижения|Achievements
+Інтерфейс|Интерфейс|Interface
+Налаштування|Настройки|Settings
+Особливі купи|Особые кучи|Special piles
+Гроші|Деньги|Money
+Картки|Карты|Cards
+Очки навичок|Очки навыков|Skill points
+Версія|Версия|Version
+Слот|Слот|Slot
+Ласкаво просимо до майстерні|Добро пожаловать в мастерскую|Welcome to the workshop
+Виберіть старт для цього збереження. Вибір діє один раз.|Выберите старт для этого сохранения. Выбор действует один раз.|Choose how to start this save. This choice is permanent.
+Почати з нуля|Начать с нуля|Start from scratch
+Врахувати досвід|Учесть опыт|Credit experience
+Завантажте збереження та відкрийте планшет клавішею T.|Загрузите сохранение и откройте планшет клавишей T.|Load a save and open the tablet with T.
+Планшет|Планшет|Tablet
+Ефекти: вимк.|Эффекты: выкл.|Effects: off
+Ефекти: увімк.|Эффекты: вкл.|Effects: on
+увімкнено|включено|enabled
+вимкнено|выключено|disabled
+увімк.|вкл.|on
+вимк.|выкл.|off
+усі бонуси|все бонусы|all bonuses
+постійні та умовні бонуси|постоянные и условные бонусы|Permanent and conditional bonuses
+Без тимчасової дії пива.|Без временного действия пива.|Excludes temporary beer effects.
+До огляду|К обзору|Back to overview
+Місткість мішка|Вместимость мешка|Bag capacity
+Витрати енергії|Расход энергии|Energy cost
+Збір і досвід|Сбор и опыт|Collection & XP
+Виручка та картки|Выручка и карты|Revenue & cards
+Ручний збір|Ручной сбор|Manual collection
+рекорд серії|рекорд серии|best streak
+серія|серия|streak
+рекорд|рекорд|record
+Рівень|Уровень|Level
+Ранг|Ранг|Rank
+Ранги|Ранги|Ranks
+Майстерність|Мастерство|Mastery
+Майстерність відкрита|Мастерство открыто|Mastery unlocked
+Доступно|Доступно|Available
+Закрито|Закрыто|Locked
+МАКС|МАКС|MAX
+Бонуси за рівні|Бонусы за уровни|Level bonuses
+Бонуси за рангами|Бонусы по рангам|Rank bonuses
+Бонус|Бонус|Bonus
+Бонуси|Бонусы|Bonuses
+Зараз|Сейчас|Now
+Далі|Далее|Next
+Наступний ранг|Следующий ранг|Next rank
+Наступний|Следующий|Next
+Поточний|Текущий|Current
+Купити|Купить|Buy
+Придбати|Приобрести|Purchase
+Поліпшити|Улучшить|Upgrade
+Підвищити|Повысить|Promote
+Вартість|Стоимость|Cost
+Ціна|Цена|Price
+Очки|Очки|Points
+ОН|ОН|SP
+Готово|Готово|Done
+Оновити дані|Обновить данные|Refresh data
+Збережено|Сохранено|Saved
+Профіль|Профиль|Profile
+Залишилося|Осталось|Remaining
+Зібрано|Собрано|Collected
+Збір|Сбор|Collection
+Досвід|Опыт|Experience
+Енергія|Энергия|Energy
+Наснага|Бодрость|Stamina
+Збирач|Сборщик|Collector
+Бізнесмен|Бизнесмен|Business
+Підприємець|Предприниматель|Entrepreneur
+Місткість|Вместимость|Capacity
+Витривалість|Выносливость|Endurance
+Ритм збору|Ритм сбора|Collection rhythm
+Майстерність збору|Мастерство сбора|Collection mastery
+Серійний збір|Серийный сбор|Streak collection
+Вигідна здача|Выгодная сдача|Profitable sales
+Великі угоди|Крупные сделки|Big deals
+Знання карток|Знание карт|Card knowledge
+Досвід торгівлі|Опыт торговли|Trading XP
+Цінні знахідки|Ценные находки|Valuable finds
+Дерево|Дерево|Tree
+Скинути навички|Сбросить навыки|Reset skills
+Підтвердити|Подтвердить|Confirm
+Скасувати|Отменить|Cancel
+Недостатньо грошей|Недостаточно денег|Not enough money
+Недостатньо ОН|Недостаточно ОН|Not enough SP
+Пиво|Пиво|Beer
+Бадьорість|Бодрость|Vigor
+Тривалість|Длительность|Duration
+Ритм роботи|Ритм работы|Work rhythm
+Освіження|Освежение|Refreshment
+Довга зміна|Долгая смена|Long shift
+Ритм без зриву|Ритм без срыва|Unbroken rhythm
+Майстер пива|Мастер пива|Beer mastery
+Поліпшення діють з наступного напою|Улучшения действуют со следующего напитка|Upgrades apply with the next drink
+Активно ще|Активно ещё|Active for
+Бонус недоступний|Бонус недоступен|Bonus unavailable
+Мішок|Мешок|Bag
+Розвиток мішка|Развитие мешка|Bag upgrades
+Модулі|Модули|Modules
+Вільний слот|Свободный слот|Empty slot
+Додаткова кишеня|Дополнительный карман|Extra pocket
+Легкий каркас|Лёгкий каркас|Light frame
+Компресор|Компрессор|Compressor
+Захисний відсік|Защитный отсек|Protective compartment
+Сортування|Сортировка|Sorting
+Швидке розвантаження|Быстрая разгрузка|Quick unloading
+Ергономічні лямки|Эргономичные лямки|Ergonomic straps
+Аварійний резерв|Аварийный резерв|Emergency reserve
+Відбір матеріалів|Отбор материалов|Material recovery
+Кишеня колекціонера|Карман коллекционера|Collector's pocket
+Лічильник роботи|Счётчик работы|Work counter
+Безперервна зміна|Непрерывная смена|Continuous shift
+Рідкість|Редкость|Rarity
+Звичайний|Обычный|Common
+Незвичайний|Необычный|Uncommon
+Рідкісний|Редкий|Rare
+Епічний|Эпический|Epic
+Легендарний|Легендарный|Legendary
+Міфічний|Мифический|Mythical
+Унікальний|Уникальный|Unique
+Унікальна здібність|Уникальная способность|Unique ability
+Резерв імперії|Резерв империи|Empire reserve
+Банки|Банки|Cans
+Пляшки|Бутылки|Bottles
+Картонні паковання|Картонные упаковки|Cartons
+Консерви|Консервы|Preserves
+Їжа|Еда|Food
+Снеки й фастфуд|Снеки и фастфуд|Snacks & fast food
+Посуд|Посуда|Dishes
+Медикаменти|Медикаменты|Medicine
+Будматеріали|Стройматериалы|Construction
+Інше|Прочее|Miscellaneous
+Рукавички|Перчатки|Gloves
+Подвійний захват|Двойной захват|Double grip
+Вибірковий захват|Выборочный захват|Selective grip
+Захват|Захват|Grip
+Захвати|Захваты|Grips
+Заряд|Заряд|Charge
+Наступний заряд|Следующий заряд|Next charge
+Не придбано • перший рівень відкриває захват|Не приобретено • первый уровень открывает захват|Not purchased • first level unlocks grip
+Ручний збір заряджає один додатковий захват. Не створює предметів.|Ручной сбор заряжает один дополнительный захват. Не создаёт предметы.|Manual collection charges one extra grip. Does not spawn items.
+Міфічна: захист серії • пріоритет завдання мішка|Мифическая: защита серии • приоритет задания мешка|Mythical: streak protection • bag task priority
+Легендарна: пріоритет категорії завдання мішка|Легендарная: приоритет категории задания мешка|Legendary: bag task category priority
+Готово: зберіть сміття вручну|Готово: соберите мусор вручную|Ready: collect trash manually
+Потрібен заряд і видимий предмет поруч|Нужен заряд и видимый предмет рядом|Needs charge and a nearby visible item
+більша дальність, менше зборів до заряду|больше дальность, меньше сборов до заряда|longer reach, fewer pickups to charge
+пріоритет завдань мішка|приоритет заданий мешка|bag task priority
+захист серії|защита серии|streak protection
+вибір категорії|выбор категории|category selection
+гілка Збирача|ветка Сборщика|Collector branch
+не завершена|не завершена|incomplete
+не завершено|не завершено|incomplete
+Умови не виконано|Условия не выполнены|Requirements not met
+Умови ще не виконано|Условия ещё не выполнены|Requirements not met yet
+Категорія: будь-яка|Категория: любая|Category: any
+Категорія|Категория|Category
+Виберіть категорію звичайного сміття; заряд не витрачається без знахідки.|Выберите категорию обычного мусора; заряд не тратится без находки.|Choose a common trash category; no charge spent without a find.
+м до знахідки|м до находки|m to item
+виконано|выполнено|completed
+зборів|сборов|pickups
+предметів|предметов|items
+предмет|предмет|item
+місць|мест|slots
+місця|места|slots
+місце|место|slot
+штатної місткості|штатной вместимости|native capacity
+штатна місткість|штатная вместимость|native capacity
+бази|базы|base
+база|база|base
+рідкість рівень не скидає|редкость уровень не сбрасывает|rarity retains level
+Модулі не потрібні|Модули не нужны|No modules required
+придбані ранги модулів|купленные ранги модулей|purchased module ranks
+Без бонусу|Без бонуса|Without bonus
+Потрібен рівень|Требуется уровень|Requires level
+Максимальний рівень|Максимальный уровень|Max level
+Максимальний ранг|Максимальный ранг|Max rank
+Постійні бонуси|Постоянные бонусы|Permanent bonuses
+Встановити у слот|Установить в слот|Install in slot
+Замінити у слоті|Заменить в слоте|Replace in slot
+Зняти зі слота|Снять со слота|Remove from slot
+Спочатку спорожніть мішок|Сначала опустошите мешок|Empty the bag first
+Для заміни спорожніть мішок.|Для замены опустошите мешок.|Empty bag before replacing.
+Відкриється на рівні мішка 5|Откроется на уровне мешка 5|Unlocks at bag level 5
+Поки не можна придбати.|Пока нельзя приобрести.|Not available yet.
+Заплановано|Запланировано|Planned
+не активне|не активно|inactive
+не встановлено|не установлено|not installed
+придбано|приобретено|purchased
+активний|активен|active
+Активно|Активно|Active
+Видання DLC|Издание DLC|DLC edition
+Оформлення карток|Оформление карт|Card artwork
+Увімкнути|Включить|Enable
+Вийти|Выйти|Exit
+Активно • вийти|Активно • выйти|Active • exit
+Окремий режим|Отдельный режим|Separate mode
+Повне видання|Полное издание|Full edition
+Повне DLC|Полное DLC|Full DLC
+Спільні картки й економіка • окремі статуетки, косплеї та історія досягнень|Общие карты и экономика • отдельные фигурки, косплеи и история достижений|Shared cards and economy • separate figures, costumes and achievements
+Зі старого збереження|Из старого сохранения|From original save
+У слот моду|В слот мода|To mod slot
+Лише джерело|Только источник|Source only
+Картки з двох видань одного номера слота об'єднуються. Оригінали не змінюються.|Карты двух изданий одного номера слота объединяются. Оригиналы не меняются.|Cards from both editions of the same slot are merged. Originals remain intact.
+Буде скопійовано тільки вибране збереження. Оригінал не змінюється.|Будет скопировано только выбранное сохранение. Оригинал не меняется.|Only the selected save is copied. Original remains intact.
+Помилка шляху • вийдіть із режиму|Ошибка пути • выйдите из режима|Path error • exit mode
+Спільна колекція|Общая коллекция|Shared collection
+Фольга|Фольга|Foil
+Нова фольга|Новая фольга|New foil
+Нова картка|Новая карта|New card
+Нова якість|Новое качество|New quality
+Рівень мішка|Уровень мешка|Bag level
+Довідник RECYCLING EMPIRE|Справочник RECYCLING EMPIRE|RECYCLING EMPIRE HANDBOOK
+Прогрес|Прогресс|Progress
+Баланс|Баланс|Balance
+Колекція|Коллекция|CollectionАвтоматично (система)|Автоматически (система)|Automatic (system)
+Мова лаунчера|Язык лаунчера|Launcher language
+Відновити файли з вибраної копії? Поточні файли буде збережено окремо.|Восстановить файлы из выбранной копии? Текущие файлы будут сохранены отдельно.|Restore files from the selected backup? Current files will be saved separately.
+Повернути попередню збірку плагіна? Поточну буде збережено для повторного оновлення.|Вернуть предыдущую сборку плагина? Текущая будет сохранена для повторного обновления.|Roll back the plugin? The current build will be saved for later.
+Видалити завантажувач і плагін? Профілі моду та збереження залишаться в архіві.|Удалить загрузчик и плагин? Профили мода и сохранения останутся в архиве.|Uninstall the loader and plugin? Mod profiles and saves will remain archived.
+Мод видалено. Архів міститься в папці гри|Мод удалён. Архив находится в папке игры|Mod uninstalled. The archive is in the game folder
+Завантажити та запустити нову версію? Мод і сейви не зміняться.|Скачать и запустить новую версию? Мод и сохранения не изменятся.|Download and run the new version? Mod and saves will not change.
+Завантажити тільки DLL і оновити з резервною копією? Лаунчер не зміниться.|Скачать только DLL и обновить с резервной копией? Лаунчер не изменится.|Download only the DLL and update with a backup? The launcher will not change.
+Додає постійні місця для сміття.\nБонус додається після штатних\nпокупок і навичок мішка.|Добавляет постоянные места для мусора.\nБонус суммируется с обычными\nпокупками и навыками мешка.|Adds permanent trash slots.\nStacks with regular purchases\nand bag skills.
+Зменшує витрати енергії на дії.\nРахується від уже зменшених витрат.\nЗагальна економія — не більш як 30%.|Снижает расход энергии на действия.\nСчитается от уже сниженного расхода.\nОбщая экономия — не более 30%.|Reduces energy costs for actions.\nApplies to remaining energy costs.\nTotal savings are capped at 30%.
+Ущільнює сміття: збільшує тільки\nштатну місткість (до бонусів моду).\nНапр.: база 200, ранг 1 = +8 місць.|Уплотняет мусор: увеличивает только\nштатную вместимость (до бонусов мода).\nНапр.: база 200, ранг 1 = +8 мест.|Compacts trash: increases only\nbase capacity (before mod bonuses).\nExample: base 200, rank 1 = +8 slots.
+Скорочує час польоту сміття\nдо бака. Не збільшує виручку,\nне продає сміття автоматично.|Сокращает время полёта мусора\nдо бака. Не увеличивает выручку,\nне продаёт мусор автоматически.|Reduces trash flight time to the bin.\nDoes not boost revenue or sell\ntrash automatically.
+Зменшує решту витрат енергії\nлише при заповненні мішка від 75%.\nЗагальна економія — не більш як 30%.|Снижает оставшийся расход энергии\nтолько при заполнении мешка от 75%.\nОбщая экономия — не более 30%.|Reduces remaining energy costs\nonly when the bag is 75% full or more.\nTotal savings are capped at 30%.
+Додає окремі місця до місткості.\nДоступні завжди, а не лише\nнаприкінці заповнення мішка.|Добавляет отдельные места.\nДоступны всегда, а не только\nпри заполнении мешка.|Adds separate capacity slots.\nAlways available, not just\nwhen the bag is nearly full.
+Збільшує кількість предметів,\nякі можна носити у мішку.|Увеличивает количество предметов,\nкоторые можно носить в мешке.|Increases the number of items\nyou can carry in the bag.
+Менше енергії витрачається\nна дії, що її споживають.|Меньше энергии расходуется\nна действия, которые её требуют.|Reduces energy spent\non energy-consuming actions.
+Більше часу між зборами,\nперш ніж серія обірветься.|Больше времени между сборами,\nпрежде чем серия прервётся.|More time between pickups\nbefore a streak ends.
+Більше досвіду за кожен\nпредмет, зібраний вручну.|Больше опыта за каждый\nпредмет, собранный вручную.|More experience for every\nmanually collected item.
+Премія XP за кожні 10 предметів\nу безперервній серії (до 100).|Бонус XP за каждые 10 предметов\nв непрерывной серии (до 100).|Bonus XP every 10 items\nin a streak (up to 100).
+Збільшує суму штатних\nгрошових надходжень.|Увеличивает сумму штатных\nденежных поступлений.|Increases regular cash payments.
+Додаткова виручка за кожну\nштатну виплату від 250 $.|Дополнительная выручка за каждую\nштатную выплату от 250 $.|Extra revenue for every\nregular payment of $250 or more.
+Додатковий досвід за кожну\nзнайдену картку, навіть повторну.|Дополнительный опыт за каждую\nнайденную карту, даже повторную.|Extra experience for every card\nfound, including duplicates.
+Досвід за фактичні надходження.\nНе більш як 12 XP за виплату.|Опыт за фактические поступления.\nНе более 12 XP за выплату.|Experience for actual payments.\nUp to 12 XP per payment.
+Додатковий XP за нову картку,\nфольгу або кращу якість.|Дополнительный XP за новую карту,\nфольгу или лучшее качество.|Extra XP for a new card,\nfoil or improved quality.
+Кожен 25-й ручний збір:|Каждый 25-й ручной сбор:|Every 25th manual pickup:
+Один раз за серію від 10:|Один раз за серию от 10:|Once per streak of 10 or more:
+решти витрат|оставшегося расхода|remaining cost
+За досягнення 100 у серії|При достижении серии 100|On reaching a streak of 100
+Виплати від 1000 $|Выплаты от 1000 $|Payments of $1000 or more
+Дрібні виплати накопичують\nчастки XP|Мелкие выплаты накапливают\nдоли XP|Small payments accumulate\nfractional XP
+Нова картка або фольга|Новая карта или фольга|New card or foil
+Під дією пива|Под действием пива|While beer is active
+Перше надходження від 250 $|Первое поступление от 250 $|First payment of $250 or more
+Раз за напій|Раз за напиток|Once per drink
+Пиво • наснагу витрачено. Відновіть звичайним збором.|Пиво • запас бодрости исчерпан. Восстановите обычным сбором.|Beer • stamina boost depleted. Recover it by normal collection.
+Подвійний захват|Двойной захват|Double grab
+Потрібен вищий рівень|Нужен более высокий уровень|Higher level required
+ПІСЛЯ НАСТУПНОГО РАНГУ|ПОСЛЕ СЛЕДУЮЩЕГО РАНГА|AFTER NEXT RANK
+Збереження недоступне • операцію скасовано|Сохранение недоступно • операция отменена|Save unavailable • action cancelled
+Режим|Режим|Mode
+ПОВНЕ ВИДАННЯ|ПОЛНОЕ ИЗДАНИЕ|FULL EDITION
+ПОВНЕ DLC|ПОЛНОЕ DLC|FULL DLC
+Спільні картки й економіка • окремі статуетки, косплеї та історія досягнень|Общие карты и экономика • отдельные фигурки, косплеи и история достижений|Shared cards and economy • separate figurines, cosplays and achievement history
+Картки з двох видань одного номера слота об'єднуються. Оригінали не змінюються.|Карты двух изданий с одинаковым номером слота объединяются. Оригиналы не меняются.|Cards from both editions of the same slot are merged. Originals remain unchanged.
+Буде скопійовано тільки вибране збереження. Оригінал не змінюється.|Будет скопировано только выбранное сохранение. Оригинал не меняется.|Only the selected save will be copied. The original remains unchanged.
