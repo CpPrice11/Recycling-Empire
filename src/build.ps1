@@ -18,7 +18,7 @@ $cscCandidates = @(
 )
 $csc = $cscCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (!$csc) { throw "csc.exe not found" }
-$files = @("Empire.cs","SkillTree.cs","Catalog.cs","Plugin.cs","Tablet.cs","Models.cs","MenuIntegration.cs","EmpireSaves.cs","EmpireMode.cs","AlbumArtwork.cs","HudArt.cs","CardLanguage.cs","NativeDlcAudit.cs","QuickEditionSwitch.cs")
+$files = @("Empire.cs","BagGear.cs","Gloves.cs","SkillTree.cs","Catalog.cs","Plugin.cs","Tablet.cs","Models.cs","MenuIntegration.cs","EmpireSaves.cs","EmpireMode.cs","AlbumArtwork.cs","HudArt.cs","CardLanguage.cs","NativeDlcAudit.cs","QuickEditionSwitch.cs","UiLocale.cs")
 $refs = @()
 foreach ($dir in @("$Game\dotnet", "$Game\BepInEx\core", "$Game\BepInEx\interop")) {
  foreach ($f in Get-ChildItem $dir -Filter *.dll) {
@@ -45,6 +45,7 @@ if (![IO.Path]::IsPathRooted($Out)) { $Out = Join-Path $root $Out }
 $rsp = @("-nologo","-target:library","-langversion:latest","-optimize+","-deterministic","-utf8output","-nowarn:1701,1702","-out:`"$Out`"")
 $rsp += ($refs | Sort-Object -Unique | ForEach-Object { "-r:`"$_`"" })
 $rsp += ($artResources | ForEach-Object { '-resource:"' + $_.FullName + '",hud.' + $_.Name })
+$rsp += ('-resource:"' + (Join-Path $PSScriptRoot "ui.locale.txt") + '",ui.locale')
 $rsp += ($files | ForEach-Object { "`"$(Join-Path $PSScriptRoot $_)`"" })
 $rspFile = Join-Path $build "plugin.rsp"
 [IO.File]::WriteAllLines($rspFile, $rsp, [Text.Encoding]::UTF8)
